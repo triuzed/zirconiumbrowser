@@ -1,0 +1,12 @@
+{
+  "name": "Zirconium",
+  "short_name": "Zirconium",
+  "description": "По-настоящему ваш браузер",
+  "start_url": "/",
+  "background_color": "#0a0a0c",
+  "theme_color": "#0a0a0c",
+  "icons": [
+    { "src": "img/logo.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/logo-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
