@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0a0a0c">
+<title>Zirconium — По-настоящему ваш браузер</title>
+<meta name="description" content="Официальный сайт браузера Zirconium. Полная свобода и расширения, захват экрана со звуком из коробки, приватность и автообновления. Скачать для Windows x64.">
+<link rel="canonical" href="https://getzirconium.duckdns.org/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Zirconium">
+<meta property="og:title" content="Zirconium — По-настоящему ваш браузер">
+<meta property="og:description" content="Полная свобода и расширения, захват экрана со звуком из коробки, приватность и автообновления. Скачать для Windows x64.">
+<meta property="og:url" content="https://getzirconium.duckdns.org/">
+<meta property="og:image" content="img/logo.png">
+<link rel="icon" type="image/png" href="img/logo.png">
+<style>
+  /* ============ Базовые токены ============ */
+  :root{
+    --bg:#0a0a0c;
+    --card:#131317;
+    --card-2:#15151b;
+    --border:rgba(255,255,255,.08);
+    --border-strong:rgba(255,255,255,.14);
+    --text:#e8eaf0;
+    --muted:#9aa1ad;
+    --faint:#6f7683;
+    --accent:#4e8dff;
+    --accent-soft:rgba(78,141,255,.14);
+    --accent-line:rgba(78,141,255,.35);
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif;
+    --mono:ui-monospace,"SF Mono","Cascadia Code","JetBrains Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:84px}
+  body{
+    margin:0;background:var(--bg);color:var(--text);font-family:var(--font);
+    font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;
+    text-rendering:optimizeLegibility;overflow-x:hidden;
+  }
+  img{max-width:100%}
+  .container{max-width:1120px;margin:0 auto;padding:0 24px}
+  ::selection{background:rgba(78,141,255,.35)}
+  a:focus-visible{outline:2px solid var(--accent-line);outline-offset:3px;border-radius:8px}
+  ::-webkit-scrollbar{width:10px}
+  ::-webkit-scrollbar-track{background:#0a0a0c}
+  ::-webkit-scrollbar-thumb{background:#232329;border-radius:5px;border:2px solid #0a0a0c}
+  ::-webkit-scrollbar-thumb:hover{background:#2c2c35}
+
+  /* ============ Фоновые световые пятна ============ */
+  .orb{position:fixed;border-radius:50%;filter:blur(130px);pointer-events:none;z-index:0}
+  .orb--1{width:640px;height:640px;top:-260px;left:50%;transform:translateX(-50%);background:rgba(78,141,255,.13)}
+  .orb--2{width:460px;height:460px;bottom:-180px;right:-140px;background:rgba(110,86,255,.07)}
+  main,.site-footer{position:relative;z-index:1}
+
+  /* ============ Шапка ============ */
+  .site-header{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    background:rgba(10,10,12,.72);
+    -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    border-bottom:1px solid rgba(255,255,255,.06);
+  }
+  .header-inner{display:flex;align-items:center;justify-content:space-between;height:64px}
+  .brand{display:flex;align-items:center;gap:11px;text-decoration:none;font-weight:700;font-size:13.5px;letter-spacing:.16em;color:var(--text)}
+  .brand-mark{
+    display:grid;place-items:center;width:27px;height:27px;border-radius:8px;
+    font-size:13px;font-weight:800;letter-spacing:0;color:#fff;
+    background:linear-gradient(160deg,#5a96ff,#2e5be0);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 4px 14px rgba(46,91,224,.45);
+  }
+  .site-nav{display:flex;align-items:center;gap:26px}
+  .site-nav a{font-size:14px;color:var(--muted);text-decoration:none;transition:color .2s ease}
+  .site-nav a:hover{color:#fff}
+  .site-nav .nav-github{color:var(--text);font-weight:600}
+  @media (max-width:560px){.site-nav a:not(.nav-github){display:none}}
+
+  /* ============ Hero ============ */
+  .hero{position:relative;padding:158px 0 44px;text-align:center}
+  .hero::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:radial-gradient(720px 340px at 50% 8%,rgba(78,141,255,.12),transparent 70%);
+  }
+  .hero-inner{position:relative}
+  .logo-badge{
+    position:relative;width:96px;height:96px;margin:0 auto 30px;border-radius:24px;
+    display:grid;place-items:center;overflow:hidden;
+    background:linear-gradient(160deg,#26262e,#101014);
+    border:1px solid rgba(255,255,255,.13);
+    box-shadow:0 24px 60px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.16);
+  }
+  .logo-fallback{
+    font-size:44px;font-weight:800;color:transparent;user-select:none;
+    background:linear-gradient(180deg,#ffffff,#8f97a6);
+    -webkit-background-clip:text;background-clip:text;
+  }
+  .logo-badge img{position:absolute;inset:0;width:96px;height:96px;object-fit:cover;border-radius:23px}
+  .hero-title{
+    margin:0;font-size:clamp(46px,9vw,92px);font-weight:800;line-height:1.04;
+    letter-spacing:.08em;text-transform:uppercase;
+    background:linear-gradient(180deg,#fff 25%,#8f97a6);
+    -webkit-background-clip:text;background-clip:text;color:transparent;
+  }
+  .hero-slogan{margin:16px 0 42px;font-size:clamp(17px,2.4vw,21px);color:var(--muted);letter-spacing:.01em}
+  .hero-cta{display:flex;flex-direction:column;align-items:center}
+  .dl-meta{margin:18px 0 0;font-size:13.5px;color:var(--muted);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+  /* ============ Кнопки (глянцевые) ============ */
+  .btn{
+    position:relative;display:inline-flex;align-items:center;justify-content:center;gap:10px;
+    padding:15px 32px;border-radius:14px;font-family:inherit;font-size:16px;font-weight:600;
+    letter-spacing:.01em;text-decoration:none;color:var(--text);overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,color .18s ease;
+  }
+  .btn::before{
+    content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.24),rgba(255,255,255,.02) 55%);
+  }
+  .btn svg,.btn span{position:relative}
+  .btn-primary{
+    color:#fff;background:linear-gradient(180deg,#4e8dff 0%,#2f63e9 55%,#2450cf 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.4),inset 0 -1px 0 rgba(0,0,0,.28),
+               0 14px 38px rgba(47,99,233,.42),0 3px 10px rgba(0,0,0,.45);
+  }
+  .btn-primary::after{
+    content:"";position:absolute;top:-20%;bottom:-20%;left:-70%;width:45%;
+    transform:skewX(-22deg);
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent);
+    transition:left .55s ease;
+  }
+  .btn-primary:hover{
+    transform:translateY(-2px);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.28),
+               0 20px 48px rgba(47,99,233,.55),0 3px 10px rgba(0,0,0,.45);
+  }
+  .btn-primary:hover::after{left:135%}
+  .btn-primary:active{transform:translateY(0)}
+  .btn-ghost{
+    padding:10px 18px;border-radius:12px;font-size:13.5px;font-weight:600;color:#e6e9f2;
+    background:linear-gradient(180deg,#232329,#191920);border:1px solid var(--border-strong);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.15),0 4px 14px rgba(0,0,0,.35);
+  }
+  .btn-ghost:hover{color:#fff;border-color:rgba(255,255,255,.26);transform:translateY(-1px)}
+
+  /* ============ Скриншот ============ */
+  .shot-section{padding:44px 0 16px}
+  .shot-frame{
+    position:relative;max-width:980px;margin:0 auto;padding:10px;border-radius:20px;
+    background:linear-gradient(180deg,#1c1c23,#0f0f14);
+    border:1px solid rgba(255,255,255,.1);
+    box-shadow:0 40px 110px rgba(0,0,0,.65),0 12px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.09);
+  }
+  .shot-frame::after{
+    content:"";position:absolute;left:12%;right:12%;bottom:-26px;height:60px;z-index:-1;
+    background:radial-gradient(55% 100% at 50% 0%,rgba(78,141,255,.22),transparent 75%);
+    filter:blur(18px);pointer-events:none;
+  }
+  .shot-frame img{display:block;width:100%;height:auto;border-radius:12px}
+
+  /* ============ Карточки преимуществ ============ */
+  .features-section{padding:74px 0}
+  .features-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+  .card{
+    position:relative;padding:28px 26px 30px;
+    background:linear-gradient(180deg,var(--card-2),var(--card) 60%);
+    border:1px solid var(--border);border-radius:18px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 44px rgba(0,0,0,.35);
+  }
+  .card::before{
+    content:"";position:absolute;top:0;left:18px;right:18px;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);
+  }
+  .card-icon{
+    display:grid;place-items:center;width:46px;height:46px;margin-bottom:18px;border-radius:13px;
+    color:#82b1ff;background:var(--accent-soft);border:1px solid var(--accent-line);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .card-icon svg{width:22px;height:22px}
+  .card h3{margin:0 0 10px;font-size:17px;font-weight:600;letter-spacing:.01em}
+  .card p{margin:0;font-size:14.5px;color:var(--muted)}
+  @media (max-width:920px){.features-grid{grid-template-columns:1fr;max-width:520px;margin:0 auto}}
+
+  /* ============ Архив версий ============ */
+  .releases-section{padding:26px 0 96px}
+  .releases-head{text-align:center;margin-bottom:30px}
+  .section-title{margin:0 0 10px;font-size:clamp(26px,4vw,34px);font-weight:700;letter-spacing:.02em}
+  .section-sub{margin:0;color:var(--muted);font-size:14.5px}
+  .releases-panel{
+    max-width:880px;margin:0 auto;background:var(--card);
+    border:1px solid var(--border);border-radius:18px;overflow:hidden;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 26px 64px rgba(0,0,0,.45);
+  }
+  .rel-list{margin:0;padding:0;list-style:none}
+  .rel{
+    display:grid;grid-template-columns:1.1fr 1fr auto auto;
+    grid-template-areas:"tag date size btn";
+    gap:16px;align-items:center;padding:16px 22px;
+    border-top:1px solid rgba(255,255,255,.06);
+  }
+  .rel:first-child{border-top:0;background:linear-gradient(180deg,rgba(78,141,255,.07),rgba(78,141,255,0) 85%)}
+  .rel-tag{grid-area:tag;display:flex;align-items:center;gap:10px;min-width:0}
+  .rel-version{
+    font-family:var(--mono);font-size:14.5px;font-weight:600;color:#dde4f0;
+    letter-spacing:.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+  .badge{
+    flex:none;font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+    padding:3px 9px;border-radius:999px;color:#8fbaff;
+    background:var(--accent-soft);border:1px solid var(--accent-line);
+  }
+  .badge--muted{color:var(--muted);background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.14)}
+  .rel-date{grid-area:date;font-size:13.5px;color:var(--muted)}
+  .rel-size{grid-area:size;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+  .rel-btn{grid-area:btn}
+  .rel-status{padding:30px 24px;text-align:center;font-size:14.5px;color:var(--muted)}
+  .rel-status a{color:#8fbaff;text-decoration:none;font-weight:600}
+  .rel-status a:hover{text-decoration:underline}
+  .spinner{
+    display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:-2px;
+    border:2px solid rgba(255,255,255,.18);border-top-color:#7fb0ff;border-radius:50%;
+    animation:spin .8s linear infinite;
+  }
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (max-width:640px){
+    .rel{grid-template-columns:1fr auto;grid-template-areas:"tag btn" "date size";row-gap:7px;padding:15px 16px}
+    .rel-size{justify-self:end}
+  }
+
+  /* ============ Подвал ============ */
+  .site-footer{
+    border-top:1px solid rgba(255,255,255,.06);padding:46px 0 34px;
+    background:linear-gradient(180deg,rgba(19,19,23,.45),rgba(10,10,12,0));
+  }
+  .footer-inner{display:flex;align-items:flex-start;justify-content:space-between;gap:26px;flex-wrap:wrap}
+  .footer-brand{font-size:13px;font-weight:800;letter-spacing:.16em;margin-bottom:9px}
+  .footer-col p{margin:0;font-size:13.5px;color:var(--muted);max-width:420px}
+  .footer-links{display:flex;gap:22px;padding-top:4px}
+  .footer-links a{font-size:13.5px;color:var(--muted);text-decoration:none;transition:color .2s ease}
+  .footer-links a:hover{color:#fff}
+  .footer-copy{margin:30px 0 0;text-align:center;font-size:12.5px;color:var(--faint)}
+
+  /* ============ Анимации появления ============ */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s ease}
+  .reveal.in-view{opacity:1;transform:none}
+  .card-delay-1{transition-delay:.08s}
+  .card-delay-2{transition-delay:.16s}
+  @keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+  .rise{animation:rise .8s cubic-bezier(.22,.7,.3,1) both}
+  .rise-2{animation-delay:.08s}
+  .rise-3{animation-delay:.16s}
+  .rise-4{animation-delay:.26s}
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{animation:none!important;transition:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb--1" aria-hidden="true"></div>
+<div class="orb orb--2" aria-hidden="true"></div>
+
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="#top" aria-label="Zirconium — на главную">
+      <span class="brand-mark" aria-hidden="true">Z</span>
+      <span>ZIRCONIUM</span>
+    </a>
+    <nav class="site-nav" aria-label="Основная навигация">
+      <a id="nav-shot" href="#screenshot">Скриншот</a>
+      <a href="#features">Возможности</a>
+      <a href="#releases">Архив версий</a>
+      <a class="nav-github" href="https://github.com/triuzed/zirconiumbrowser" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ======== HERO ======== -->
+  <section class="hero" id="top">
+    <div class="container hero-inner">
+      <div class="logo-badge rise">
+        <span class="logo-fallback" aria-hidden="true">Z</span>
+        <img src="img/logo.png" alt="Логотип браузера Zirconium" width="96" height="96"
+             onerror="this.style.display='none'">
+      </div>
+      <h1 class="hero-title rise rise-2">ZIRCONIUM</h1>
+      <p class="hero-slogan rise rise-3">По-настоящему ваш браузер</p>
+      <div class="hero-cta rise rise-4">
+        <a id="download-btn" class="btn btn-primary"
+           href="https://github.com/triuzed/zirconiumbrowser/releases" target="_blank" rel="noopener">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+               stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3.5V15M7.2 10.3l4.8 4.7 4.8-4.7M5 20.5h14"></path>
+          </svg>
+          <span>Скачать для Windows</span>
+        </a>
+        <p class="dl-meta" id="dl-meta">Windows x64</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== СКРИНШОТ ======== -->
+  <section class="shot-section reveal" id="screenshot">
+    <div class="container">
+      <div class="shot-frame">
+        <img id="shot-img" src="img/screen1.png" alt="Скриншот интерфейса браузера Zirconium" loading="lazy"
+             onerror="var s=document.getElementById('screenshot'), n=document.getElementById('nav-shot'); if (s) { s.style.display='none'; } if (n) { n.style.display='none'; }">
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== ПРЕИМУЩЕСТВА ======== -->
+  <section class="features-section" id="features">
+    <div class="container">
+      <div class="features-grid">
+        <article class="card reveal">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3.5" y="3.5" width="7" height="7" rx="1.8"></rect>
+              <rect x="13.5" y="3.5" width="7" height="7" rx="1.8"></rect>
+              <rect x="3.5" y="13.5" width="7" height="7" rx="1.8"></rect>
+              <path d="M17 14.5v5M14.5 17h5"></path>
+            </svg>
+          </div>
+          <h3>Полная свобода и расширения</h3>
+          <p>Никаких навязанных ограничений: устанавливайте расширения из Chrome Web Store, меняйте интерфейс, жесты и горячие клавиши. Zirconium подстраивается под вас, а не наоборот.</p>
+        </article>
+
+        <article class="card reveal card-delay-1">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="4.5" width="18" height="12" rx="2"></rect>
+              <path d="M9 20.5h6M12 16.5v4"></path>
+              <path d="M8.5 12V9.5M12 13.5v-5M15.5 12V9.5"></path>
+            </svg>
+          </div>
+          <h3>Захват экрана со звуком из коробки</h3>
+          <p>Встроенная запись экрана снимает окно или весь рабочий стол вместе со звуком системы и микрофона. Кнопка записи — прямо в браузере, без сторонних программ и настроек.</p>
+        </article>
+
+        <article class="card reveal card-delay-2">
+          <div class="card-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"
+                 stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3.2l6.8 2.7v5.3c0 4.4-2.8 7.4-6.8 9-4-1.6-6.8-4.6-6.8-9V5.9L12 3.2z"></path>
+              <path d="M12 8.3v4.6M9.8 10.9l2.2 2.2 2.2-2.2"></path>
+            </svg>
+          </div>
+          <h3>Приватность и автообновления</h3>
+          <p>Встроенная защита от трекеров и телеметрии по умолчанию, а обновления приходят автоматически в фоне — браузер всегда актуален и безопасен без вашего участия.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======== АРХИВ ВЕРСИЙ ======== -->
+  <section class="releases-section" id="releases">
+    <div class="container">
+      <div class="releases-head">
+        <h2 class="section-title">Архив версий</h2>
+        <p class="section-sub">Все официальные сборки Zirconium для Windows — прямые ссылки на .exe</p>
+      </div>
+      <div class="releases-panel reveal">
+        <div class="rel-status" id="rel-status">
+          <span class="spinner" aria-hidden="true"></span>Загружаем список релизов…
+        </div>
+        <noscript>
+          <style>.spinner{display:none}</style>
+          <div class="rel-status">
+            Для загрузки списка версий включите JavaScript.
+            <a href="https://github.com/triuzed/zirconiumbrowser/releases" target="_blank" rel="noopener">Открыть страницу релизов на GitHub</a>
+          </div>
+        </noscript>
+        <ul class="rel-list" id="rel-list"></ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <div class="footer-col">
+      <div class="footer-brand">ZIRCONIUM</div>
+      <p>getzirconium.duckdns.org — официальный сайт браузера Zirconium.</p>
+    </div>
+    <nav class="footer-links" aria-label="Ссылки">
+      <a href="https://github.com/triuzed/zirconiumbrowser" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://github.com/triuzed/zirconiumbrowser/releases" target="_blank" rel="noopener">Все релизы</a>
+    </nav>
+  </div>
+  <div class="container">
+    <p class="footer-copy">© <span id="year">2026</span> Zirconium. Все права защищены.</p>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  var API_URL = 'https://api.github.com/repos/triuzed/zirconiumbrowser/releases';
+  var FALLBACK_URL = 'https://github.com/triuzed/zirconiumbrowser/releases';
+
+  var btn = document.getElementById('download-btn');
+  var meta = document.getElementById('dl-meta');
+  var list = document.getElementById('rel-list');
+  var statusEl = document.getElementById('rel-status');
+  var yearEl = document.getElementById('year');
+  var shotSection = document.getElementById('screenshot');
+  var navShot = document.getElementById('nav-shot');
+
+  if (yearEl) yearEl.textContent = String(new Date().getFullYear());
+
+  /* Если скриншота нет (блок скрыт через onerror) — убираем и пункт меню.
+     Обрабатываем оба порядка событий: ошибка до или после запуска скрипта. */
+  var shotImg = document.getElementById('shot-img');
+  function hideShotNav() {
+    if (navShot) navShot.style.display = 'none';
+  }
+  if (shotImg) {
+    if (shotImg.complete && shotImg.naturalWidth === 0) {
+      hideShotNav();
+    } else {
+      shotImg.addEventListener('error', hideShotNav, { once: true });
+    }
+  }
+
+  /* ---------- Утилиты ---------- */
+
+  function esc(value) {
+    return String(value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  function fmtMB(bytes) {
+    var mb = bytes / (1024 * 1024);
+    return mb.toLocaleString('ru-RU', {
+      minimumFractionDigits: 1, maximumFractionDigits: 1
+    }) + ' МБ';
+  }
+
+  function fmtDate(iso) {
+    try {
+      return new Date(iso).toLocaleDateString('ru-RU', {
+        day: 'numeric', month: 'long', year: 'numeric'
+      });
+    } catch (e) { return ''; }
+  }
+
+  function findExe(release) {
+    var assets = release.assets || [];
+    for (var i = 0; i < assets.length; i++) {
+      if ((assets[i].name || '').toLowerCase().slice(-4) === '.exe') return assets[i];
+    }
+    return null;
+  }
+
+  /* ---------- Запасной режим (нет релизов / ошибка сети) ---------- */
+
+  function setFallback(message) {
+    if (btn) btn.href = FALLBACK_URL;
+    if (meta) meta.textContent = 'Windows x64 · все версии — на GitHub';
+    if (list) list.style.display = 'none';
+    if (statusEl) {
+      statusEl.innerHTML = esc(message) +
+        ' <a href="' + FALLBACK_URL + '" target="_blank" rel="noopener">Открыть страницу релизов на GitHub</a>';
+    }
+  }
+
+  /* ---------- Отрисовка релизов ---------- */
+
+  function render(releases) {
+    var first = releases[0];
+    var exe = first ? findExe(first) : null;
+    var version = first ? (first.tag_name || first.name || '') : '';
+
+    /* Главная кнопка: прямая ссылка на .exe из первого релиза */
+    if (btn && exe) {
+      btn.href = exe.browser_download_url;
+      if (btn.hasAttribute('target')) btn.removeAttribute('target');
+    }
+    if (meta) {
+      meta.textContent = 'Zirconium ' + version + ' · Windows x64' +
+        (exe ? ' · ' + fmtMB(exe.size) : '');
+    }
+
+    /* Архив версий */
+    if (list) {
+      list.innerHTML = releases.map(function (release, index) {
+        var asset = findExe(release);
+        var tag = release.tag_name || release.name || 'release';
+        var date = fmtDate(release.published_at || release.created_at);
+        var size = asset ? fmtMB(asset.size) : '—';
+        var href = asset ? asset.browser_download_url : (release.html_url || FALLBACK_URL);
+        var badge = '';
+        if (index === 0) badge += '<span class="badge">Latest</span>';
+        if (release.prerelease) badge += '<span class="badge badge--muted">Pre-release</span>';
+
+        return '<li class="rel">' +
+          '<div class="rel-tag"><span class="rel-version">' + esc(tag) + '</span>' + badge + '</div>' +
+          '<div class="rel-date">' + esc(date) + '</div>' +
+          '<div class="rel-size">' + esc(size) + '</div>' +
+          '<a class="btn btn-ghost rel-btn" href="' + esc(href) + '">Скачать .exe</a>' +
+          '</li>';
+      }).join('');
+    }
+
+    if (statusEl) statusEl.style.display = 'none';
+    if (list) list.style.display = '';
+  }
+
+  /* ---------- Загрузка с GitHub API ---------- */
+
+  fetch(API_URL, { headers: { 'Accept': 'application/vnd.github+json' } })
+    .then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    })
+    .then(function (data) {
+      if (Array.isArray(data) && data.length > 0) render(data);
+      else setFallback('Релизы пока не опубликованы.');
+    })
+    .catch(function () {
+      setFallback('Не удалось загрузить список релизов. Проверьте соединение или откройте GitHub напрямую.');
+    });
+
+  /* ---------- Появление блоков при прокрутке ---------- */
+
+  var revealEls = document.querySelectorAll('.reveal');
+  var reduced = window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if ('IntersectionObserver' in window && !reduced) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    revealEls.forEach(function (el) { io.observe(el); });
+  } else {
+    revealEls.forEach(function (el) { el.classList.add('in-view'); });
+  }
+})();
+</script>
+</body>
+</html>
