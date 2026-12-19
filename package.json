@@ -1,0 +1,70 @@
+{
+  "name": "zirconium-browser",
+  "productName": "Zirconium",
+  "version": "1.0.0",
+  "description": "Zirconium — кастомный десктопный браузер на Electron: два стиля оформления (Material Design 3 Expressive / Стандартный), темы Тёмная/Светлая/Как в системе, палитры Material You, BaseWindow + WebContentsView, расширения Chrome через electron-chrome-extensions, AdBlock, VPN-поповер с поддержкой HTTPS-прокси, редактируемые быстрые ссылки, Tab Sleeping, i18n (10 языков). Издатель: triuzed.",
+  "main": "main.js",
+  "author": {
+    "name": "triuzed",
+    "email": "galkatt639@gmail.com"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "dependencies": {
+    "electron-chrome-extensions": "^4.10.0",
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "ru.zirconium.browser",
+    "productName": "Zirconium",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "triuzed",
+        "repo": "zirconiumbrowser"
+      }
+    ],
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "locales/**/*",
+      "icon.png",
+      "build/**/*.ico",
+      "!userscripts/**/*"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true
+    },
+    "linux": {
+      "target": "AppImage",
+      "category": "Network"
+    }
+  }
+}

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+/* ---- Краш-экран вкладки (MD3) ---- */
+body {
+  margin: 0;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  overflow: hidden;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+  padding: 0 28px;
+  max-width: 520px;
+}
+.logo {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+h1 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 500;
+}
+p.reason {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--md-on-surface-variant);
+  font-family: ui-monospace, Consolas, monospace;
+  word-break: break-all;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+  padding: 10px 14px;
+  max-width: 100%;
+}
+button {
+  height: 40px;
+  padding: 0 22px;
+  border: none;
+  border-radius: 9999px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font: 600 13.5px 'Segoe UI', system-ui, sans-serif;
+  cursor: default;
+  transition: filter 0.12s ease;
+}
+button:hover {
+  filter: brightness(1.08);
+}
+button:active {
+  transform: scale(0.98);
+}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">
+      <img src="assets/icon.png" alt="Zirconium" style="width: 100%; height: 100%; border-radius: 6px" />
+    </div>
+    <h1 id="title">Вкладка упала</h1>
+    <p class="reason" id="reason">…</p>
+    <button id="reload" type="button">Перезагрузить страницу</button>
+  </main>
+
+  <script>
+    // Мини-словарь (10 языков): страница должна работать даже если
+    // остальная локализация недоступна — это же краш-экран.
+    const STRINGS = {
+      ru: ['Вкладка аварийно завершилась', 'Причина: {reason}', 'Перезагрузить страницу'],
+      en: ['The tab crashed', 'Cause: {reason}', 'Reload the page'],
+      uk: ['Вкладка аварійно завершилася', 'Причина: {reason}', 'Перезавантажити сторінку'],
+      de: ['Der Tab ist abgestürzt', 'Ursache: {reason}', 'Seite neu laden'],
+      fr: ["L'onglet a planté", 'Cause : {reason}', 'Recharger la page'],
+      es: ['La pestaña falló', 'Causa: {reason}', 'Recargar la página'],
+      pt: ['A aba travou', 'Causa: {reason}', 'Recarregar a página'],
+      zh: ['标签页崩溃了', '原因：{reason}', '重新加载页面'],
+      ja: ['タブがクラッシュしました', '原因：{reason}', 'ページを再読み込む'],
+      ko: ['탭이 중단되었습니다', '원인: {reason}', '페이지 다시 로드'],
+    };
+
+    (async () => {
+      const params = new URLSearchParams(location.search);
+      const reason = params.get('reason') || 'crashed';
+      const backUrl = params.get('url') || '';
+
+      let lang = 'ru';
+      try {
+        if (window.zirconium && window.zirconium.getLocale) {
+          const locale = await window.zirconium.getLocale();
+          if (locale && locale.lang) lang = locale.lang;
+        }
+      } catch {
+        /* словарь-мини справится */
+      }
+      const strings = STRINGS[lang] || STRINGS.en;
+
+      document.documentElement.lang = lang;
+      document.title = 'Zirconium';
+      document.getElementById('title').textContent = strings[0];
+      document.getElementById('reason').textContent = strings[1].replace('{reason}', reason);
+      document.getElementById('reload').textContent = strings[2];
+      document.getElementById('reload').addEventListener('click', () => {
+        location.href = backUrl || 'zirconium://newtab/';
+      });
+    })();
+  </script>
+</body>
+</html>

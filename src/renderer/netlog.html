@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Network logs</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+body {
+  margin: 0;
+  padding: 40px 24px 64px;
+  min-height: 100vh;
+  background: var(--md-surface);
+  display: block;
+  user-select: none;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+}
+header.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+h2 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+.hint {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--md-on-surface-variant);
+}
+section {
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toolbar .md3-input {
+  flex: 1;
+  height: 44px;
+}
+button.action {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 1px solid var(--md-outline);
+  background: transparent;
+  color: var(--md-primary);
+  font: 500 13.5px 'Segoe UI', system-ui, sans-serif;
+  cursor: default;
+  transition: background 0.12s ease;
+}
+button.action:hover {
+  background: var(--md-hover);
+}
+button.action.primary {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  border-color: var(--md-primary);
+  font-weight: 600;
+}
+button.action.primary:hover {
+  filter: brightness(1.08);
+  background: var(--md-primary);
+}
+button.action.danger {
+  color: var(--md-error);
+  border-color: rgba(242, 184, 181, 0.35);
+}
+button.action.danger:hover {
+  background: rgba(242, 184, 181, 0.1);
+}
+
+/* ---- Сетевые логи ---- */
+.table-wrap {
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 16px;
+  overflow: hidden;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--md-surface-container);
+  color: var(--md-on-surface-variant);
+  font-weight: 600;
+  text-align: left;
+  padding: 10px 12px;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+tbody td {
+  padding: 7px 12px;
+  border-top: 1px solid var(--md-outline-variant);
+  color: var(--md-on-surface-variant);
+  white-space: nowrap;
+  max-width: 460px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+tbody tr:hover td {
+  background: var(--md-hover);
+}
+td.method {
+  width: 64px;
+  font-weight: 600;
+  color: var(--md-text-faint);
+}
+td.status {
+  width: 60px;
+  text-align: center;
+}
+.s2 {
+  color: var(--md-success, #a8dab0);
+}
+.s3, .s4, .s5 {
+  color: #ffd8a8;
+}
+.serr {
+  color: var(--md-error);
+}
+td.type {
+  width: 96px;
+  color: var(--md-text-faint);
+}
+td.time {
+  width: 88px;
+  color: var(--md-text-faint);
+}
+.empty {
+  padding: 30px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--md-text-faint);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="logo" style="width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(13,13,15,0.6); border: 1px solid rgba(255,255,255,0.14)">
+        <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
+      </div>
+      <h1 id="title">Сетевые логи</h1>
+    </header>
+    <p class="hint" id="hint">…</p>
+    <div class="toolbar">
+      <input type="text" id="filter" spellcheck="false" />
+      <button class="action" id="refresh" type="button">⟳</button>
+      <button class="action" id="clear" type="button">🗑</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th id="th-method">Метод</th>
+            <th id="th-url">URL</th>
+            <th id="th-status">Код</th>
+            <th id="th-type">Тип</th>
+            <th id="th-time">Время</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+      <div class="empty hidden" id="empty">…</div>
+    </div>
+  </main>
+
+  <script>
+    const bridge = window.zirconium;
+    let locale = { lang: 'en', dict: {} };
+    const t = (key, params) => {
+      const parts = key.split('.');
+      let node = locale.dict;
+      for (const p of parts) node = node && node[p];
+      let text = typeof node === 'string' ? node : key;
+      if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+      return text;
+    };
+
+    const $ = (id) => document.getElementById(id);
+
+    function renderRows(items) {
+      const filter = $('filter').value.trim().toLowerCase();
+      const visible = filter
+        ? items.filter((x) => x.url.toLowerCase().includes(filter) || String(x.status).includes(filter))
+        : items;
+      const tbody = $('tbody');
+      tbody.textContent = '';
+      $('empty').classList.toggle('hidden', visible.length > 0);
+      for (const item of visible.slice(-400).reverse()) {
+        const tr = document.createElement('tr');
+
+        const method = document.createElement('td');
+        method.className = 'method';
+        method.textContent = item.method;
+
+        const url = document.createElement('td');
+        url.textContent = item.url;
+        url.title = item.url;
+
+        const status = document.createElement('td');
+        status.className = 'status';
+        if (typeof item.status === 'number' && item.status >= 200 && item.status < 300) {
+          status.classList.add('s2');
+        } else if (typeof item.status === 'number' && item.status >= 300 && item.status < 600) {
+          status.classList.add('s' + Math.floor(item.status / 100));
+        } else {
+          status.classList.add('serr');
+        }
+        status.textContent = item.status;
+
+        const type = document.createElement('td');
+        type.className = 'type';
+        type.textContent = item.type;
+
+        const time = document.createElement('td');
+        time.className = 'time';
+        time.textContent = new Date(item.ts).toLocaleTimeString(locale.lang || 'en');
+
+        tr.append(method, url, status, type, time);
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const res = await bridge.netlogEntries();
+        if (res && res.ok) renderRows(res.items || []);
+      } catch {
+        /* страница могла закрыться */
+      }
+    }
+
+    (async () => {
+      try {
+        locale = (await bridge.getLocale()) || locale;
+        if (!locale.dict) locale = { lang: 'en', dict: {} };
+      } catch {
+        /* дефолт */
+      }
+      document.documentElement.lang = locale.lang || 'en';
+      document.title = t('developer.netlogTitle');
+      $('title').textContent = t('developer.netlogTitle');
+      $('hint').textContent = t('developer.netlogHint', { count: 2000 });
+      $('filter').placeholder = t('common.search') + '…';
+      $('th-method').textContent = t('developer.method');
+      $('th-url').textContent = t('developer.urlCol');
+      $('th-status').textContent = t('developer.status');
+      $('th-type').textContent = t('developer.typeCol');
+      $('th-time').textContent = t('developer.timeCol');
+      $('empty').textContent = t('developer.netlogEmpty');
+      $('clear').textContent = t('common.delete');
+
+      $('filter').addEventListener('input', refresh);
+      $('refresh').addEventListener('click', refresh);
+      $('clear').addEventListener('click', async () => {
+        await bridge.netlogClear();
+        refresh();
+      });
+      await refresh();
+      setInterval(() => {
+        if (document.visibilityState === 'visible') refresh();
+      }, 2000);
+    })();
+  </script>
+</body>
+</html>

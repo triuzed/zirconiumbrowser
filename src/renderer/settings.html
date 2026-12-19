@@ -1,0 +1,1735 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+  <meta charset="UTF-8" />
+  <title>Настройки</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+    /* ---- MD3 Dark: двухколоночный интерфейс ---- */
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      user-select: none;
+    }
+
+    /* ===== Левая колонка: MD3 Navigation Drawer ===== */
+    nav#sidebar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: 264px;
+      padding: 20px 12px;
+      background: var(--md-surface-container);
+      border-right: 1px solid var(--md-outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      overflow-y: auto;
+      z-index: 10;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 6px 12px 16px;
+    }
+    .brand .b-logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--md-surface-container-high);
+      border: 1px solid var(--md-outline-variant);
+    }
+    .brand .b-name {
+      font-size: 16px;
+      font-weight: 600;
+    }
+    .brand .b-pub {
+      font-size: 11px;
+      color: var(--md-text-faint);
+      letter-spacing: 0.4px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 52px;
+      padding: 0 16px;
+      border-radius: 9999px; /* MD3-пилюля активного раздела */
+      color: var(--md-on-surface-variant);
+      font-size: 14px;
+      cursor: default;
+      transition: background 0.12s ease, color 0.12s ease;
+      white-space: nowrap;
+    }
+    .nav-item:hover {
+      background: var(--md-hover);
+    }
+    .nav-item.active {
+      background: var(--md-primary-container); /* #2b313d */
+      color: var(--md-on-primary-container);
+      font-weight: 600;
+    }
+    .nav-item svg {
+      flex: 0 0 22px;
+    }
+
+    /* ===== Правая колонка: рабочая область ===== */
+    main#content {
+      flex: 1;
+      margin-left: 264px;
+      padding: 32px 32px 64px;
+      max-width: 780px;
+    }
+    .pane {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .pane.active {
+      display: flex;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+      font-weight: 500;
+    }
+    .section-hint {
+      margin: 0 0 8px;
+      font-size: 13px;
+      color: var(--md-on-surface-variant);
+    }
+
+    /* строки-настройки */
+    .opt {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 12px;
+      cursor: default;
+    }
+    .opt:hover {
+      background: var(--md-hover);
+    }
+    .opt.checked {
+      background: var(--md-primary-container);
+    }
+    .opt input {
+      accent-color: var(--md-primary);
+      width: 16px;
+      height: 16px;
+      margin: 0;
+      flex: 0 0 auto;
+    }
+    .opt .name {
+      font-size: 13.5px;
+    }
+    .opt .url {
+      margin-left: auto;
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+      padding-left: 12px;
+      white-space: nowrap;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 4px 2px;
+    }
+    .switch-row .s-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .switch-row .s-hint {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--md-text-faint);
+    }
+
+    .field {
+      margin-top: 10px;
+    }
+    .field .field-hint {
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+      margin: 7px 2px 0;
+    }
+
+    .path {
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+      margin: 10px 2px 0;
+      font-family: ui-monospace, Consolas, monospace;
+      word-break: break-all;
+      user-select: text;
+    }
+    .row-flex {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* акценты MD3 */
+    .accents {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 6px 0 4px;
+    }
+    .accent-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: 2px solid transparent;
+      cursor: default;
+      padding: 0;
+      transition: transform 0.12s ease;
+    }
+    .accent-dot:hover {
+      transform: scale(1.12);
+    }
+    .accent-dot.selected {
+      border-color: #fff;
+    }
+    .accent-custom {
+      width: 36px;
+      height: 36px;
+      border-radius: 9999px;
+      border: 1px dashed var(--md-outline);
+      background: transparent;
+      padding: 2px;
+      cursor: default;
+    }
+
+    /* чипы */
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* строки списков (скрипты/расширения/пароли) */
+    .script-row,
+    .ext-row,
+    .pw-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 52px;
+      padding: 8px 12px;
+      border-radius: 12px;
+    }
+    .script-row:hover,
+    .ext-row:hover,
+    .pw-row:hover {
+      background: var(--md-hover);
+    }
+    .s-icon,
+    .ext-icon,
+    .pw-icon {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface-variant);
+      font-size: 10.5px;
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ext-icon img {
+      width: 20px;
+      height: 20px;
+    }
+    .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .row-name {
+      font-size: 13px;
+      color: var(--md-on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-meta {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-name .row-version {
+      color: var(--md-text-faint);
+      font-size: 11px;
+    }
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex: 0 0 auto;
+    }
+    .row-actions .mini-btn {
+      height: 32px;
+      padding: 0 14px;
+      border-radius: 9999px;
+      border: 1px solid var(--md-outline);
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font: 12px 'Segoe UI', system-ui, sans-serif;
+      cursor: default;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .row-actions .mini-btn:hover {
+      background: var(--md-hover);
+      color: var(--md-on-surface);
+    }
+    .row-actions .mini-btn.danger {
+      color: var(--md-error);
+      border-color: rgba(242, 184, 181, 0.35);
+    }
+    .row-actions .mini-btn.danger:hover {
+      background: rgba(242, 184, 181, 0.1);
+    }
+
+    .empty-note {
+      padding: 4px 4px 0;
+      font-size: 12.5px;
+      color: var(--md-text-faint);
+    }
+
+    .dropzone {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      min-height: 84px;
+      padding: 14px;
+      border: 1.5px dashed var(--md-outline);
+      border-radius: 16px;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 12.5px;
+      text-align: center;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+    .dropzone.dragover {
+      border-color: var(--md-primary);
+      background: var(--md-hover);
+      color: var(--md-on-surface);
+    }
+    .dropzone .dz-title {
+      font-size: 13px;
+    }
+
+    /* редактор скриптов */
+    .editor-form {
+      display: none;
+      margin-top: 14px;
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+    }
+    .editor-form.visible {
+      display: block;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .form-grid .full {
+      grid-column: 1 / -1;
+    }
+    .form-label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--md-on-surface-variant);
+      margin: 0 4px 6px;
+    }
+
+    /* выбор стиля оформления: карточки MD3 / классика */
+    .style-cards {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) {
+      .style-cards {
+        grid-template-columns: 1fr;
+      }
+    }
+    .style-card {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 16px;
+      border: 2px solid var(--md-outline-variant);
+      background: var(--md-surface-container);
+      color: var(--md-on-surface);
+      text-align: left;
+      cursor: default;
+      transition: border-color 0.13s ease, background 0.13s ease;
+    }
+    .style-card:hover {
+      background: var(--md-surface-container-high);
+    }
+    .style-card.selected {
+      border-color: var(--md-primary);
+      background: var(--md-primary-container);
+    }
+    .style-card .sc-preview {
+      height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 12px;
+      border-radius: 12px;
+      background: var(--md-surface-container-high);
+    }
+    .style-card.selected .sc-preview {
+      background: var(--md-surface);
+    }
+    .style-card .sc-pill {
+      width: 64px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      opacity: 0.85;
+    }
+    .style-card .sc-square {
+      width: 52px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--md-outline);
+    }
+    .style-card .sc-name {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .style-card .sc-hint {
+      font-size: 11.5px;
+      color: var(--md-on-surface-variant);
+      line-height: 1.4;
+    }
+
+    /* селект режима темы */
+    #theme-mode-select {
+      max-width: 320px;
+      cursor: default;
+    }
+
+    /* обновления */
+    .update-status {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--md-on-surface-variant);
+      display: none;
+    }
+    .update-status.visible {
+      display: block;
+    }
+    .update-bar {
+      margin-top: 10px;
+      height: 6px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      overflow: hidden;
+      display: none;
+    }
+    .update-bar.visible {
+      display: block;
+    }
+    .update-bar-fill {
+      height: 100%;
+      width: 0;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      transition: width 0.25s ease;
+    }
+    .update-actions {
+      margin-top: 14px;
+      display: none;
+    }
+    .update-actions.visible {
+      display: block;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 24px;
+      font-size: 13.5px;
+    }
+    .about-grid .k {
+      color: var(--md-on-surface-variant);
+    }
+    .about-grid .v {
+      color: var(--md-on-surface);
+      font-family: ui-monospace, Consolas, monospace;
+      user-select: text;
+    }
+
+    @media (max-width: 860px) {
+      nav#sidebar {
+        position: static;
+        width: 100%;
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--md-outline-variant);
+        padding: 10px 12px;
+      }
+      .brand {
+        display: none;
+      }
+      .nav-item {
+        flex: 0 0 auto;
+        padding: 0 14px;
+        height: 44px;
+      }
+      main#content {
+        margin-left: 0;
+        padding: 20px 16px 48px;
+      }
+    }
+  </style>
+</head>
+<body>
+    <!-- ===== Боковой MD3 Navigation Drawer ===== -->
+  <nav id="sidebar">
+    <div class="brand">
+      <div class="b-logo">
+        <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
+      </div>
+      <div>
+        <div class="b-name">Zirconium</div>
+        <div class="b-pub">triuzed</div>
+      </div>
+    </div>
+    <!-- пункты меню заполняет скрипт (локализация + якоря) -->
+  </nav>
+
+  <!-- ===== Рабочая область ===== -->
+  <main id="content">
+
+    <!-- ================= 1. Основные ================= -->
+    <section class="pane" id="pane-general">
+      <h1 id="t-general">Основные</h1>
+      <p class="section-hint" id="h-general">Поисковая система, домашняя страница, язык и обновления</p>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 8px" id="t-search">Поисковая система</div>
+        <div id="engines"></div>
+        <div class="field" id="custom-engine-field" style="display: none">
+          <input class="md3-input" id="custom-engine" placeholder="https://example.com/search?q=%s" spellcheck="false" />
+          <p class="field-hint" data-t="searchSection.customHint"></p>
+        </div>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 8px" id="t-home">Домашняя страница</div>
+        <label class="opt checked" id="home-zirconium">
+          <input type="radio" name="home" value="zirconium" checked />
+          <span class="name" data-t="homeSection.zirconium"></span>
+        </label>
+        <label class="opt" id="home-custom">
+          <input type="radio" name="home" value="custom" />
+          <span class="name" data-t="homeSection.custom"></span>
+        </label>
+        <div class="field" id="custom-home-field" style="display: none">
+          <input class="md3-input" id="custom-home" placeholder="https://example.com" spellcheck="false" />
+        </div>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px" id="t-lang">Язык</div>
+        <p class="section-hint" data-t="language.hint" style="margin-bottom: 12px"></p>
+        <select class="md3-input" id="language-select" style="max-width: 320px"></select>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 10px" id="t-about">О браузере</div>
+        <div class="about-grid">
+          <span class="k" data-t="about.version"></span><span class="v" id="version-value">—</span>
+          <span class="k" data-t="about.publisher"></span><span class="v">triuzed</span>
+          <span class="k">GitHub</span><span class="v">triuzed/zirconiumbrowser</span>
+        </div>
+        <div class="row-flex" style="margin-top: 16px">
+          <button class="md3-btn tonal" id="check-updates" type="button" data-t="about.checkUpdates"></button>
+        </div>
+        <div class="update-status" id="update-status"></div>
+        <div class="update-bar" id="update-bar"><div class="update-bar-fill" id="update-bar-fill"></div></div>
+        <div class="update-actions" id="update-actions">
+          <button class="md3-btn filled" id="restart-update" type="button" data-t="about.restartUpdate"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 2. Внешний вид ================= -->
+    <section class="pane" id="pane-appearance">
+      <h1 id="t-appearance">Внешний вид</h1>
+      <p class="section-hint" data-t="appearance.title"></p>
+
+      <!-- Стиль оформления: Material Design 3 Expressive / Стандартный -->
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 10px" data-t="appearance.style"></div>
+        <div class="style-cards">
+          <button class="style-card" type="button" data-style-value="md3">
+            <span class="sc-preview">
+              <span class="sc-pill"></span>
+              <span class="sc-pill" style="width: 34px; height: 12px; border-radius: 9999px; opacity: 0.55"></span>
+            </span>
+            <span class="sc-name" data-t="appearance.styleMd3"></span>
+            <span class="sc-hint" data-t="appearance.styleMd3Hint"></span>
+          </button>
+          <button class="style-card" type="button" data-style-value="classic">
+            <span class="sc-preview">
+              <span class="sc-square"></span>
+              <span class="sc-square" style="width: 28px; height: 10px; border-radius: 3px; opacity: 0.55"></span>
+            </span>
+            <span class="sc-name" data-t="appearance.styleClassic"></span>
+            <span class="sc-hint" data-t="appearance.styleClassicHint"></span>
+          </button>
+        </div>
+        <p class="field-hint" style="margin-top: 10px" data-t="appearance.styleHint"></p>
+      </div>
+
+      <!-- Режим темы: Тёмная / Светлая / Как в системе -->
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 10px" data-t="appearance.themeMode"></div>
+        <select class="md3-input" id="theme-mode-select">
+          <option value="dark" data-t="appearance.themeDark"></option>
+          <option value="light" data-t="appearance.themeLight"></option>
+          <option value="system" data-t="appearance.themeSystem"></option>
+        </select>
+      </div>
+
+      <!-- Палитры Material You -->
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 10px" data-t="appearance.palette"></div>
+        <div class="accents" id="accents"></div>
+        <p class="field-hint" style="margin-top: 8px" data-t="appearance.paletteHint"></p>
+      </div>
+
+      <!-- Анимированные фигуры + панель закладок + стартовая страница -->
+      <div class="md3-card">
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="appearance.shapes"></div>
+            <div class="s-hint" data-t="appearance.shapesHint"></div>
+          </div>
+          <div class="md3-switch" id="shapes-switch"></div>
+        </div>
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="bookmarksSection.title"></div>
+            <div class="s-hint" data-t="bookmarksSection.hint"></div>
+          </div>
+          <div class="md3-switch" id="bm-switch"></div>
+        </div>
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="startpage.clock"></div>
+            <div class="s-hint" data-t="startpage.clockHint"></div>
+          </div>
+          <div class="md3-switch" id="clock-switch"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="startpage.links"></div>
+            <div class="s-hint" data-t="startpage.linksHint"></div>
+          </div>
+          <div class="md3-switch" id="links-switch"></div>
+        </div>
+        <div class="field" style="margin-top: 12px">
+          <input class="md3-input" id="bg-image" placeholder="https://… (URL картинки)" spellcheck="false" />
+          <p class="field-hint" data-t="startpage.backgroundImage"></p>
+        </div>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px" data-t="panel.title"></div>
+        <p class="section-hint" data-t="panel.hint"></p>
+        <div id="panel-toggles"></div>
+      </div>
+    </section>
+
+    <!-- ================= 3. Приватность и защита ================= -->
+    <section class="pane" id="pane-privacy">
+      <h1 id="t-privacy">Приватность и защита</h1>
+      <p class="section-hint" data-t="passwords.hint"></p>
+
+      <div class="md3-card">
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="adblock.title"></div>
+            <div class="s-hint" data-t="adblock.hint"></div>
+          </div>
+          <div class="md3-switch" id="adblock-switch"></div>
+        </div>
+        <p class="section-hint" style="margin: 12px 0 0" id="adblock-sites-label"></p>
+        <div class="chips" id="adblock-chips"></div>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 6px" data-t="passwords.title"></div>
+        <div id="pw-list"></div>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px" data-t="privacy.clearTitle"></div>
+        <p class="section-hint" data-t="privacy.clearHint"></p>
+        <div class="switch-row" style="margin-bottom: 8px">
+          <div><div class="s-title" data-t="privacy.clearCache"></div></div>
+          <div class="md3-switch on" id="clear-cache-switch"></div>
+        </div>
+        <div class="switch-row">
+          <div><div class="s-title" data-t="privacy.clearCookies"></div></div>
+          <div class="md3-switch" id="clear-cookies-switch"></div>
+        </div>
+        <div class="row-flex" style="margin-top: 14px">
+          <button class="md3-btn danger" id="clear-now" type="button" data-t="privacy.clearNow"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 4. Сеть и VPN ================= -->
+    <section class="pane" id="pane-network">
+      <h1 id="t-network">Сеть и VPN</h1>
+      <p class="section-hint" data-t="vpn.subscriptionHint"></p>
+
+      <div class="md3-card">
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="vpn.title"></div>
+            <div class="s-hint" id="vpn-status">—</div>
+          </div>
+          <button class="md3-btn filled" id="vpn-open" type="button">→</button>
+        </div>
+      </div>
+
+      <div class="md3-card">
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="vpn.smartRoute"></div>
+            <div class="s-hint" data-t="vpn.smartRouteHint"></div>
+          </div>
+          <div class="md3-switch" id="smart-switch"></div>
+        </div>
+        <div class="field">
+          <div class="row-flex">
+            <input class="md3-input" id="domain-input" style="flex: 1" spellcheck="false" />
+            <button class="md3-btn tonal" id="domain-add" type="button" data-t="vpn.addDomain"></button>
+          </div>
+        </div>
+        <div class="chips" id="smart-chips"></div>
+      </div>
+    </section>
+
+    <!-- ================= 5. Загрузки и файлы ================= -->
+    <section class="pane" id="pane-downloads">
+      <h1 id="t-downloads">Загрузки и файлы</h1>
+      <p class="section-hint" data-t="downloads.settingsFolderHint"></p>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px" data-t="downloads.settingsFolder"></div>
+        <div class="row-flex" style="margin-top: 12px">
+          <button class="md3-btn tonal" id="dl-change-folder" type="button" data-t="downloads.changeFolder"></button>
+        </div>
+        <p class="path" id="dl-current-dir">…</p>
+      </div>
+
+      <div class="md3-card">
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="downloads.alwaysAsk"></div>
+            <div class="s-hint" data-t="downloads.alwaysAskHint"></div>
+          </div>
+          <div class="md3-switch" id="ask-switch"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="downloads.autoPopover"></div>
+            <div class="s-hint" data-t="downloads.autoPopoverHint"></div>
+          </div>
+          <div class="md3-switch" id="popover-switch"></div>
+        </div>
+        <div class="row-flex" style="margin-top: 14px">
+          <button class="md3-btn outlined" id="open-downloads-page" type="button" data-t="downloads.title"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= 6. Расширения и Dev ================= -->
+    <section class="pane" id="pane-extensions">
+      <h1 id="t-extensions">Расширения и Dev</h1>
+      <p class="section-hint" data-t="extensionsSection.hint"></p>
+
+      <div class="md3-card">
+        <div class="dropzone" id="dropzone">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 9 12 14 17 9"/><line x1="12" y1="3" x2="12" y2="14"/></svg>
+          <div>
+            <div class="dz-title" data-t="extensionsSection.dropTitle"></div>
+            <div class="s-hint" data-t="extensionsSection.dropHint"></div>
+          </div>
+        </div>
+        <div id="ext-list" style="margin-top: 10px"></div>
+        <div class="row-flex" style="margin-top: 8px">
+          <button class="md3-btn text" id="open-ext-dir" type="button" data-t="extensionsSection.openFolder"></button>
+        </div>
+        <p class="path" id="ext-path"></p>
+      </div>
+
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px" data-t="developer.title"></div>
+        <p class="section-hint" data-t="developer.scriptsHint"></p>
+        <div id="scripts-list"></div>
+        <div class="row-flex" style="margin-top: 8px">
+          <button class="md3-btn tonal" id="add-script" type="button" data-t="developer.addScript"></button>
+          <button class="md3-btn outlined" id="open-devtools" type="button" data-t="developer.devtools"></button>
+          <button class="md3-btn outlined" id="open-netlog" type="button" data-t="developer.netlog"></button>
+        </div>
+
+        <div class="editor-form" id="script-editor">
+          <div class="form-grid">
+            <div>
+              <label class="form-label" for="script-name" data-t="developer.scriptName"></label>
+              <input class="md3-input" id="script-name" type="text" />
+            </div>
+            <div>
+              <label class="form-label" for="script-type" data-t="developer.scriptType"></label>
+              <select class="md3-input" id="script-type">
+                <option value="js" data-t="developer.typeJs"></option>
+                <option value="css" data-t="developer.typeCss"></option>
+              </select>
+            </div>
+            <div class="full">
+              <label class="form-label" for="script-domains" data-t="developer.scriptDomains"></label>
+              <input class="md3-input" id="script-domains" spellcheck="false" />
+              <p class="field-hint" data-t="developer.scriptDomainsHint"></p>
+            </div>
+            <div class="full">
+              <label class="form-label" for="script-code" data-t="developer.scriptCode"></label>
+              <textarea class="md3-input" id="script-code" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="row-flex" style="justify-content: flex-end; margin-top: 14px">
+            <button class="md3-btn text" id="script-cancel" type="button" data-t="common.cancel"></button>
+            <button class="md3-btn filled" id="script-save" type="button" data-t="common.save"></button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="md3-toast" id="toast"></div>
+
+  <script>
+    (async () => {
+      const $ = (id) => document.getElementById(id);
+      const bridge = window.zirconium && window.zirconium.getPageConfig ? window.zirconium : null;
+
+      let cfg = {
+        version: '',
+        extensionsPath: '',
+        extensions: [],
+        settings: {},
+        locale: { lang: 'en', dict: {} },
+        languages: [],
+      };
+      if (bridge) {
+        try {
+          const received = await bridge.getPageConfig();
+          if (received) cfg = Object.assign(cfg, received);
+        } catch {
+          /* показываем значения по умолчанию */
+        }
+      }
+      let s = cfg.settings || {};
+      let dict = (cfg.locale && cfg.locale.dict) || {};
+      let lang = (cfg.locale && cfg.locale.lang) || 'en';
+
+      // ---------- i18n ----------
+      const t = (key, params) => {
+        const parts = key.split('.');
+        let node = dict;
+        for (const p of parts) node = node && node[p];
+        let text = typeof node === 'string' ? node : key;
+        if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+        return text;
+      };
+
+      // ---------- боковой навигатор ----------
+      const NAV_ICONS = {
+        general:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6 1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+        appearance:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a4.1 4.1 0 0 0 4.1-4.1C21.5 6.1 17.3 3 12 3z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>',
+        privacy:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z"/><polyline points="8.6 12.2 11 14.6 15.6 10"/></svg>',
+        network:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>',
+        downloads:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>',
+        extensions:
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3a2 2 0 0 1 2 2c0 .6-.3 1.1-.7 1.5H14a1 1 0 0 1 1 1v2.8c.4-.4.9-.7 1.5-.7a2 2 0 0 1 0 4c-.6 0-1.1-.3-1.5-.7V16a1 1 0 0 1-1 1h-2.8c.4.4.7.9.7 1.5a2 2 0 0 1-4 0c0-.6.3-1.1.7-1.5H7a1 1 0 0 1-1-1v-2.8c-.4.4-.9.7-1.5.7a2 2 0 0 1 0-4c.6 0 1.1.3 1.5.7V7a1 1 0 0 1 1-1h2.8C10.3 5.6 10 5.1 10 4.5 10 3.7 10.7 3 10 3z" transform="translate(1.5 1.2) scale(0.85)"/></svg>',
+      };
+      const SECTIONS = [
+        { id: 'general', key: 'settingsSections.general' },
+        { id: 'appearance', key: 'settingsSections.appearance' },
+        { id: 'privacy', key: 'settingsSections.privacy' },
+        { id: 'network', key: 'settingsSections.network' },
+        { id: 'downloads', key: 'settingsSections.downloadsFiles' },
+        { id: 'extensions', key: 'settingsSections.extensionsDev' },
+      ];
+
+      const sidebar = $('sidebar');
+      function renderNav(activeId) {
+        for (const section of SECTIONS) {
+          let el = sidebar.querySelector(`[data-pane="${section.id}"]`);
+          if (!el) {
+            el = document.createElement('div');
+            el.className = 'nav-item';
+            el.dataset.pane = section.id;
+            el.innerHTML = NAV_ICONS[section.id] + '<span></span>';
+            el.addEventListener('click', () => showPane(section.id));
+            sidebar.appendChild(el);
+          }
+          el.querySelector('span').textContent = t(section.key);
+          el.classList.toggle('active', section.id === activeId);
+        }
+      }
+
+      function showPane(id) {
+        for (const section of SECTIONS) {
+          $('pane-' + section.id).classList.toggle('active', section.id === id);
+        }
+        renderNav(id);
+        if (location.hash !== '#' + id) {
+          history.replaceState(null, '', '#' + id);
+        }
+      }
+
+      function retranslate() {
+        document.documentElement.lang = lang;
+        document.title = t('settings.title');
+        document.querySelectorAll('[data-t]').forEach((el) => {
+          el.textContent = t(el.dataset.t);
+        });
+        $('t-general').textContent = t('settingsSections.general');
+        $('h-general').textContent = t('searchSection.hint');
+        $('t-search').textContent = t('searchSection.title');
+        $('t-home').textContent = t('homeSection.title');
+        $('t-lang').textContent = t('language.title');
+        $('t-about').textContent = t('about.title');
+        $('t-appearance').textContent = t('settingsSections.appearance');
+        $('t-privacy').textContent = t('settingsSections.privacy');
+        $('t-network').textContent = t('settingsSections.network');
+        $('t-downloads').textContent = t('settingsSections.downloadsFiles');
+        $('t-extensions').textContent = t('settingsSections.extensionsDev');
+        $('vpn-open').textContent = `${t('vpn.title')} →`;
+        $('open-downloads-page').textContent = t('downloads.title') + ' →';
+        $('adblock-sites-label').textContent = t('adblock.disableForSite') + ':';
+        renderNav(location.hash ? location.hash.slice(1) : 'general');
+      }
+
+      // ---------- тост ----------
+      let toastTimer = null;
+      function toast(text) {
+        const el = $('toast');
+        el.textContent = text;
+        el.classList.add('visible');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('visible'), 2400);
+      }
+      function saved() {
+        toast(t('common.saved'));
+      }
+      function patch(next) {
+        if (!bridge) return;
+        bridge
+          .saveSettings(next)
+          .then((res) => {
+            if (res && res.ok) saved();
+          })
+          .catch(() => {});
+      }
+
+      function bindSwitch(id, getOn, onToggle) {
+        const el = $(id);
+        el.classList.toggle('on', getOn());
+        el.onclick = () => {
+          const next = !el.classList.contains('on');
+          el.classList.toggle('on', next);
+          onToggle(next);
+        };
+      }
+
+      // ---------- Поисковая система ----------
+      const ENGINES = [
+        { id: 'google', name: 'Google', url: 'google.com/search?q=…' },
+        { id: 'yandex', name: 'Яндекс', url: 'yandex.ru/search/?text=…' },
+        { id: 'duckduckgo', name: 'DuckDuckGo', url: 'duckduckgo.com/?q=…' },
+        { id: 'bing', name: 'Bing', url: 'bing.com/search?q=…' },
+        { id: 'custom', name: '', url: '%s' },
+      ];
+      function renderEngines() {
+        const box = $('engines');
+        box.textContent = '';
+        for (const engine of ENGINES) {
+          const label = document.createElement('label');
+          label.className = 'opt' + (s.searchEngine === engine.id ? ' checked' : '');
+          const radio = document.createElement('input');
+          radio.type = 'radio';
+          radio.name = 'engine';
+          radio.value = engine.id;
+          radio.checked = s.searchEngine === engine.id;
+          const name = document.createElement('span');
+          name.className = 'name';
+          name.textContent = engine.id === 'custom' ? t('searchSection.custom') : engine.name;
+          const url = document.createElement('span');
+          url.className = 'url';
+          url.textContent = engine.url;
+          label.append(radio, name, url);
+          radio.addEventListener('change', () => {
+            box.querySelectorAll('.opt').forEach((x) => x.classList.remove('checked'));
+            label.classList.add('checked');
+            $('custom-engine-field').style.display = engine.id === 'custom' ? 'block' : 'none';
+            patch({ searchEngine: engine.id });
+          });
+          box.appendChild(label);
+        }
+        $('custom-engine-field').style.display = s.searchEngine === 'custom' ? 'block' : 'none';
+        $('custom-engine').value = s.customSearchUrl || '';
+        $('custom-engine').onchange = () => patch({ customSearchUrl: $('custom-engine').value.trim() });
+      }
+
+      // ---------- Домашняя страница ----------
+      function renderHome() {
+        $('home-zirconium').classList.toggle('checked', s.homePage !== 'custom');
+        $('home-custom').classList.toggle('checked', s.homePage === 'custom');
+        $('custom-home-field').style.display = s.homePage === 'custom' ? 'block' : 'none';
+        for (const radio of document.querySelectorAll('input[name=home]')) {
+          radio.addEventListener('change', () => {
+            s.homePage = radio.value;
+            renderHome();
+            patch({ homePage: radio.value });
+          });
+        }
+        $('custom-home').value = s.customHomeUrl || '';
+        $('custom-home').onchange = () => patch({ customHomeUrl: $('custom-home').value.trim() });
+      }
+
+      // ---------- Стиль оформления: MD3 Expressive / Стандартный ----------
+      function renderStyleCards() {
+        for (const card of document.querySelectorAll('.style-card')) {
+          card.classList.toggle('selected', (s.uiStyle || 'md3') === card.dataset.styleValue);
+          card.onclick = () => {
+            s.uiStyle = card.dataset.styleValue;
+            renderStyleCards();
+            patch({ uiStyle: card.dataset.styleValue }); // применяется мгновенно
+          };
+        }
+      }
+
+      // ---------- Режим темы: тёмная / светлая / как в системе ----------
+      function renderThemeMode() {
+        const select = $('theme-mode-select');
+        select.value = s.themeMode || 'dark';
+        select.onchange = () => {
+          s.themeMode = select.value;
+          patch({ themeMode: select.value }); // nativeTheme + все окна
+        };
+      }
+
+      // ---------- Палитры Material You ----------
+      // (стальной синий — фирменная под логотип Zr, графит — монохром)
+      const PALETTES = [
+        { id: 'steel', color: '#a8c7fa', key: 'appearance.paletteSteel' },
+        { id: 'graphite', color: '#c4c6cf', key: 'appearance.paletteGraphite' },
+        { id: 'emerald', color: '#a8dab0', key: 'appearance.paletteEmerald' },
+        { id: 'purple', color: '#d0bcff', key: 'appearance.palettePurple' },
+        { id: 'amber', color: '#ffd8a8', key: 'appearance.paletteAmber' },
+      ];
+      function renderAccents() {
+        const box = $('accents');
+        box.textContent = '';
+        const current = PALETTES.find((p) => p.id === s.mdPalette);
+        for (const palette of PALETTES) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'accent-dot' + (current && current.id === palette.id ? ' selected' : '');
+          btn.style.background = palette.color;
+          btn.title = t(palette.key);
+          btn.addEventListener('click', () => {
+            s.mdPalette = palette.id;
+            renderAccents();
+            patch({ mdPalette: palette.id }); // применяется мгновенно
+          });
+          box.appendChild(btn);
+        }
+        // Свой акцентный цвет — последний кружок (color input)
+        const custom = document.createElement('input');
+        custom.type = 'color';
+        custom.className = 'accent-custom';
+        custom.value = current ? current.color : s.accent || '#a8c7fa';
+        custom.title = t('appearance.accent');
+        custom.addEventListener('change', () => {
+          s.mdPalette = 'custom';
+          s.accent = custom.value;
+          renderAccents();
+          patch({ mdPalette: 'custom', accent: custom.value });
+        });
+        box.appendChild(custom);
+      }
+
+      // ---------- Конструктор панели ----------
+      const PANEL_BUTTONS = ['vpn', 'downloads', 'incognito', 'extensions', 'pip'];
+      function renderPanelToggles() {
+        const box = $('panel-toggles');
+        box.textContent = '';
+        const hb = s.headerButtons || {};
+        for (const key of PANEL_BUTTONS) {
+          const row = document.createElement('div');
+          row.className = 'switch-row';
+          row.style.padding = '9px 2px';
+          const label = document.createElement('div');
+          label.className = 's-title';
+          label.textContent = t(`panel.btn${key[0].toUpperCase()}${key.slice(1)}`);
+          const sw = document.createElement('div');
+          sw.className = 'md3-switch' + (hb[key] !== false ? ' on' : '');
+          sw.addEventListener('click', () => {
+            const next = !(hb[key] !== false);
+            hb[key] = next;
+            sw.classList.toggle('on', next);
+            patch({ headerButtons: hb });
+          });
+          row.append(label, sw);
+          box.appendChild(row);
+        }
+      }
+
+      // ---------- AdBlock ----------
+      function renderAdblock() {
+        bindSwitch('adblock-switch', () => !!s.adblockEnabled, (next) => {
+          s.adblockEnabled = next;
+          patch({ adblockEnabled: next });
+        });
+        const chips = $('adblock-chips');
+        chips.textContent = '';
+        for (const site of s.adblockDisabledSites || []) {
+          const chip = document.createElement('span');
+          chip.className = 'md3-chip';
+          const text = document.createElement('span');
+          text.textContent = site;
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'chip-x';
+          x.textContent = '×';
+          x.addEventListener('click', () => {
+            s.adblockDisabledSites = s.adblockDisabledSites.filter((d) => d !== site);
+            patch({ adblockDisabledSites: s.adblockDisabledSites });
+            renderAdblock();
+          });
+          chip.append(text, x);
+          chips.appendChild(chip);
+        }
+      }
+
+      // ---------- Пароли ----------
+      async function loadPasswords() {
+        const box = $('pw-list');
+        box.textContent = '';
+        if (!bridge || !bridge.passwordsList) return;
+        let items = [];
+        try {
+          const res = await bridge.passwordsList();
+          if (res && res.ok) items = res.items || [];
+        } catch {
+          /* мост недоступен */
+        }
+        if (!items.length) {
+          const note = document.createElement('p');
+          note.className = 'empty-note';
+          note.textContent = t('passwords.empty');
+          box.appendChild(note);
+          return;
+        }
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'pw-row';
+          const icon = document.createElement('span');
+          icon.className = 'pw-icon';
+          icon.textContent = (item.host || '?').charAt(0).toUpperCase();
+          const main = document.createElement('div');
+          main.className = 'row-main';
+          const site = document.createElement('div');
+          site.className = 'row-name';
+          site.textContent = item.host;
+          const login = document.createElement('div');
+          login.className = 'row-meta';
+          login.textContent = item.login;
+          main.append(site, login);
+          const actions = document.createElement('div');
+          actions.className = 'row-actions';
+
+          async function withSecret(cb) {
+            try {
+              const res = await bridge.passwordReveal(item.id);
+              if (res && res.ok) cb(res.password);
+              else toast(t('passwords.decryptError'));
+            } catch {
+              toast(t('passwords.decryptError'));
+            }
+          }
+
+          const showBtn = document.createElement('button');
+          showBtn.type = 'button';
+          showBtn.className = 'mini-btn';
+          showBtn.textContent = t('passwords.show');
+          let shown = false;
+          showBtn.addEventListener('click', () => {
+            if (shown) {
+              login.textContent = item.login;
+              login.style.color = '';
+              showBtn.textContent = t('passwords.show');
+              shown = false;
+              return;
+            }
+            withSecret((password) => {
+              login.textContent = `${item.login}  ·  ${password}`;
+              login.style.color = 'var(--md-primary)';
+              showBtn.textContent = t('passwords.hide');
+              shown = true;
+            });
+          });
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'mini-btn';
+          copyBtn.textContent = t('common.copy');
+          copyBtn.addEventListener('click', () => {
+            withSecret(async (password) => {
+              try {
+                await navigator.clipboard.writeText(password);
+                toast(t('passwords.passwordCopied'));
+              } catch {
+                toast(t('passwords.clipboardError'));
+              }
+            });
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = t('common.delete');
+          delBtn.addEventListener('click', async () => {
+            try {
+              const res = await bridge.passwordDelete(item.id);
+              if (res && res.ok) {
+                toast(t('passwords.deleted'));
+                loadPasswords();
+              }
+            } catch {
+              /* не удалось удалить */
+            }
+          });
+
+          actions.append(showBtn, copyBtn, delBtn);
+          row.append(icon, main, actions);
+          box.appendChild(row);
+        }
+      }
+
+      // ---------- Очистка данных ----------
+      bindSwitch('clear-cache-switch', () => true, () => {});
+      bindSwitch('clear-cookies-switch', () => false, () => {});
+      $('clear-now').addEventListener('click', async () => {
+        if (!bridge || !bridge.clearBrowsingData) return;
+        try {
+          const res = await bridge.clearBrowsingData({
+            cache: $('clear-cache-switch').classList.contains('on'),
+            cookies: $('clear-cookies-switch').classList.contains('on'),
+          });
+          toast(res && res.ok ? t('privacy.cleared') : (res && res.error) || t('common.error'));
+        } catch {
+          toast(t('common.error'));
+        }
+      });
+
+      // ---------- VPN ----------
+      let vpnConnected = false;
+      let vpnServer = null;
+      function renderVpn() {
+        $('vpn-status').textContent = vpnConnected
+          ? `${t('vpn.connected')}: ${vpnServer ? vpnServer.name : ''}`.trim()
+          : t('vpn.disconnected');
+        $('smart-switch').classList.toggle('on', !!s.vpnSmartRoute);
+        const chips = $('smart-chips');
+        chips.textContent = '';
+        for (const domain of s.vpnSmartDomains || []) {
+          const chip = document.createElement('span');
+          chip.className = 'md3-chip';
+          const text = document.createElement('span');
+          text.textContent = domain;
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.className = 'chip-x';
+          x.textContent = '×';
+          x.addEventListener('click', () => {
+            s.vpnSmartDomains = (s.vpnSmartDomains || []).filter((d) => d !== domain);
+            if (bridge) bridge.vpnSetSmart(null, s.vpnSmartDomains);
+            renderVpn();
+          });
+          chip.append(text, x);
+          chips.appendChild(chip);
+        }
+      }
+      $('vpn-open').addEventListener('click', () => {
+        location.href = 'zirconium://vpn/';
+      });
+      $('smart-switch').addEventListener('click', () => {
+        const next = !$('smart-switch').classList.contains('on');
+        s.vpnSmartRoute = next;
+        if (bridge) bridge.vpnSetSmart(next, null);
+        $('smart-switch').classList.toggle('on', next);
+      });
+      const addDomain = async () => {
+        const value = $('domain-input').value.trim().toLowerCase();
+        if (!/^[a-z0-9.-]+$/.test(value)) return;
+        s.vpnSmartDomains = [...new Set([...(s.vpnSmartDomains || []), value])];
+        $('domain-input').value = '';
+        if (bridge) await bridge.vpnSetSmart(null, s.vpnSmartDomains);
+        renderVpn();
+      };
+      $('domain-add').addEventListener('click', addDomain);
+      $('domain-input').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') addDomain();
+      });
+      $('domain-input').placeholder = t('vpn.domainPlaceholder');
+
+      // ---------- Загрузки ----------
+      async function renderDownloads() {
+        $('dl-current-dir').textContent = '…';
+        if (!bridge || !bridge.downloadsConfig) return;
+        try {
+          const config = await bridge.downloadsConfig();
+          if (config && config.ok) {
+            $('dl-current-dir').textContent = config.dir;
+            bindSwitch('ask-switch', () => !!config.alwaysAsk, (next) => {
+              s.downloadsAlwaysAsk = next;
+              patch({ downloadsAlwaysAsk: next });
+            });
+            bindSwitch('popover-switch', () => !!config.autoPopover, (next) => {
+              s.downloadsAutoPopover = next;
+              patch({ downloadsAutoPopover: next });
+            });
+          }
+        } catch {
+          /* конфиг недоступен */
+        }
+      }
+      $('dl-change-folder').addEventListener('click', async () => {
+        if (!bridge || !bridge.downloadsChooseFolder) return;
+        try {
+          const res = await bridge.downloadsChooseFolder();
+          if (res && res.ok) $('dl-current-dir').textContent = res.dir;
+        } catch {
+          /* диалог отменён */
+        }
+      });
+      $('open-downloads-page').addEventListener('click', () => {
+        location.href = 'zirconium://downloads/';
+      });
+
+      // ---------- Язык ----------
+      function renderLanguage() {
+        const select = $('language-select');
+        select.textContent = '';
+        const auto = document.createElement('option');
+        auto.value = 'auto';
+        auto.textContent = t('language.auto');
+        select.appendChild(auto);
+        for (const language of cfg.languages || []) {
+          const option = document.createElement('option');
+          option.value = language.code;
+          option.textContent = language.native;
+          select.appendChild(option);
+        }
+        select.value = s.language || 'auto';
+        select.onchange = () => patch({ language: select.value });
+      }
+
+      // ---------- Расширения ----------
+      let extensions = cfg.extensions || [];
+      function renderExtensions() {
+        const box = $('ext-list');
+        box.textContent = '';
+        if (!extensions.length) {
+          const note = document.createElement('p');
+          note.className = 'empty-note';
+          note.textContent = t('extensionsSection.empty');
+          box.appendChild(note);
+          return;
+        }
+        for (const ext of extensions) {
+          const row = document.createElement('div');
+          row.className = 'ext-row' + (ext.enabled === false ? ' disabled' : '');
+
+          const icon = document.createElement('span');
+          icon.className = 'ext-icon';
+          if (ext.icon) {
+            const img = document.createElement('img');
+            img.src = ext.icon;
+            img.alt = '';
+            icon.appendChild(img);
+          } else {
+            icon.textContent = (ext.name || '?').charAt(0).toUpperCase();
+          }
+
+          const main = document.createElement('div');
+          main.className = 'row-main';
+          const name = document.createElement('div');
+          name.className = 'row-name';
+          name.textContent = ext.name || ext.dir;
+          if (ext.version) {
+            const v = document.createElement('span');
+            v.className = 'row-version';
+            v.textContent = `  v${ext.version}`;
+            name.appendChild(v);
+          }
+          const meta = document.createElement('div');
+          meta.className = 'row-meta';
+          meta.textContent = ext.dir + (ext.enabled === false ? ' ' + t('extensionsSection.offMark') : '');
+          main.append(name, meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'row-actions';
+          const sw = document.createElement('div');
+          sw.className = 'md3-switch' + (ext.enabled === false ? '' : ' on');
+          sw.style.transform = 'scale(0.82)';
+          sw.title = ext.enabled === false ? t('extensionsSection.enabledTitle') : t('extensionsSection.disabledTitle');
+          sw.addEventListener('click', async () => {
+            if (!bridge) return;
+            const enable = ext.enabled === false;
+            try {
+              const res = await bridge.extToggle(ext.dir, enable);
+              if (res && res.ok) {
+                ext.enabled = enable;
+                renderExtensions();
+                saved();
+              } else {
+                toast((res && res.error) || t('common.error'));
+              }
+            } catch {
+              toast(t('common.error'));
+            }
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = t('common.delete');
+          delBtn.addEventListener('click', async () => {
+            if (!bridge) return;
+            try {
+              const res = await bridge.extRemove(ext.dir);
+              if (res && res.ok) saved();
+              else toast((res && res.error) || t('common.error'));
+            } catch {
+              toast(t('common.error'));
+            }
+          });
+          actions.append(sw, delBtn);
+          row.append(icon, main, actions);
+          box.appendChild(row);
+        }
+      }
+
+      if (cfg.extensionsPath) $('ext-path').textContent = cfg.extensionsPath;
+      $('open-ext-dir').addEventListener('click', async () => {
+        if (bridge) {
+          try {
+            await bridge.openExtensionsFolder();
+          } catch {
+            /* папка недоступна */
+          }
+        }
+      });
+      if (bridge && bridge.onExtensionsChanged) {
+        bridge.onExtensionsChanged(({ items }) => {
+          if (Array.isArray(items)) {
+            extensions = items;
+            renderExtensions();
+          }
+        });
+      }
+
+      const dropzone = $('dropzone');
+      dropzone.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+      dropzone.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        dropzone.classList.remove('dragover');
+        if (!bridge || !bridge.extInstall) return;
+        for (const file of event.dataTransfer.files) {
+          const name = (file.name || '').toLowerCase();
+          if (!name.endsWith('.zip') && !name.endsWith('.crx')) {
+            toast(t('extensionsSection.needZip', { name: file.name }));
+            continue;
+          }
+          const archivePath = bridge.getDropPath(file);
+          if (!archivePath) continue;
+          try {
+            const res = await bridge.extInstall(archivePath);
+            if (res && res.ok) toast(t('extensionsSection.installed', { name: res.name }));
+            else toast((res && res.error) || t('extensionsSection.installError'));
+          } catch {
+            toast(t('extensionsSection.installError'));
+          }
+        }
+      });
+
+      // ---------- Скрипты ----------
+      let editingScript = null;
+      async function loadScripts() {
+        const box = $('scripts-list');
+        box.textContent = '';
+        if (!bridge || !bridge.userscriptsList) return;
+        let items = [];
+        try {
+          const res = await bridge.userscriptsList();
+          if (res && res.ok) items = res.items || [];
+        } catch {
+          /* недоступно */
+        }
+        if (!items.length) return;
+        for (const script of items) {
+          const row = document.createElement('div');
+          row.className = 'script-row';
+
+          const icon = document.createElement('span');
+          icon.className = 's-icon';
+          icon.textContent = script.type === 'css' ? 'CSS' : 'JS';
+
+          const main = document.createElement('div');
+          main.className = 'row-main';
+          const name = document.createElement('div');
+          name.className = 'row-name';
+          name.textContent = script.name;
+          const meta = document.createElement('div');
+          meta.className = 'row-meta';
+          meta.textContent = script.domains.join(', ') + (script.enabled ? '' : ` ${t('extensionsSection.offMark')}`);
+          main.append(name, meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'row-actions';
+          const editBtn = document.createElement('button');
+          editBtn.type = 'button';
+          editBtn.className = 'mini-btn';
+          editBtn.textContent = t('common.edit');
+          editBtn.addEventListener('click', () => {
+            editingScript = script;
+            $('script-name').value = script.name;
+            $('script-type').value = script.type;
+            $('script-domains').value = script.domains.join(', ');
+            $('script-code').value = script.code;
+            $('script-editor').classList.add('visible');
+          });
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'mini-btn danger';
+          delBtn.textContent = t('common.delete');
+          delBtn.addEventListener('click', async () => {
+            await bridge.userscriptsDelete(script.id);
+            toast(t('developer.scriptDeleted'));
+            loadScripts();
+          });
+          actions.append(editBtn, delBtn);
+          row.append(icon, main, actions);
+          box.appendChild(row);
+        }
+      }
+
+      $('add-script').addEventListener('click', () => {
+        editingScript = null;
+        $('script-name').value = '';
+        $('script-type').value = 'js';
+        $('script-domains').value = '*';
+        $('script-code').value = '// …\n';
+        $('script-editor').classList.add('visible');
+      });
+      $('script-cancel').addEventListener('click', () => $('script-editor').classList.remove('visible'));
+      $('script-save').addEventListener('click', async () => {
+        if (!bridge) return;
+        const script = {
+          id: editingScript ? editingScript.id : undefined,
+          name: $('script-name').value.trim() || 'Script',
+          type: $('script-type').value,
+          domains: $('script-domains').value.split(',').map((d) => d.trim()).filter(Boolean),
+          code: $('script-code').value,
+          enabled: true,
+        };
+        const res = await bridge.userscriptsSave(script);
+        if (res && res.ok) {
+          toast(t('developer.scriptSaved'));
+          $('script-editor').classList.remove('visible');
+          loadScripts();
+        }
+      });
+      $('open-devtools').addEventListener('click', () => toast('F12 / Ctrl+Shift+I'));
+      $('open-netlog').addEventListener('click', () => {
+        location.href = 'zirconium://netlog/';
+      });
+
+      // ---------- Обновления ----------
+      $('version-value').textContent = cfg.version ? cfg.version : '—';
+      function renderUpdate(state) {
+        if (!state) return;
+        $('update-status').classList.add('visible');
+        $('update-bar').classList.remove('visible');
+        $('update-actions').classList.remove('visible');
+        $('update-bar-fill').style.width = '0%';
+        switch (state.status) {
+          case 'checking':
+            $('update-status').textContent = t('about.checking');
+            break;
+          case 'available':
+            $('update-status').textContent = t('about.available', { version: state.version || '' });
+            break;
+          case 'downloading':
+            $('update-status').textContent = t('about.downloading', { version: state.version || '', percent: state.percent || 0 });
+            $('update-bar').classList.add('visible');
+            $('update-bar-fill').style.width = (state.percent || 0) + '%';
+            break;
+          case 'ready':
+            $('update-status').textContent = t('about.ready', { version: state.version || '' });
+            $('update-bar').classList.add('visible');
+            $('update-bar-fill').style.width = '100%';
+            $('update-actions').classList.add('visible');
+            break;
+          case 'uptodate':
+            $('update-status').textContent = t('about.uptodate');
+            break;
+          case 'unavailable':
+            $('update-status').textContent = t('about.updateError');
+            break;
+          case 'error':
+            $('update-status').textContent = t('about.updateFailed', { message: state.message || '' });
+            break;
+          default:
+            $('update-status').textContent = '';
+            $('update-status').classList.remove('visible');
+        }
+      }
+      if (bridge && bridge.onUpdateState) bridge.onUpdateState(renderUpdate);
+      if (bridge && bridge.onVpnState) {
+        bridge.onVpnState((payload) => {
+          if (payload) {
+            vpnConnected = !!payload.connected;
+            vpnServer = payload.server;
+            renderVpn();
+          }
+        });
+      }
+      $('check-updates').addEventListener('click', async () => {
+        if (!bridge || !bridge.checkUpdates) return;
+        try {
+          const res = await bridge.checkUpdates();
+          if (res && !res.ok) toast(res.error || t('about.updateError'));
+        } catch {
+          toast(t('about.updateError'));
+        }
+      });
+      $('restart-update').addEventListener('click', () => {
+        if (bridge && bridge.updateRestart) bridge.updateRestart();
+      });
+
+      // ---------- мгновенная смена настроек/языка ----------
+      if (bridge && bridge.onSettings) {
+        bridge.onSettings((payload) => {
+          if (!payload) return;
+          if (payload.settings) s = payload.settings;
+          if (payload.locale) {
+            lang = payload.locale.lang;
+            dict = payload.locale.dict;
+          }
+          if (window.zrTheme) window.zrTheme.apply(payload); // стиль/тема/палитра
+          retranslate();
+          renderEngines();
+          renderStyleCards();
+          renderThemeMode();
+          renderAccents();
+          renderPanelToggles();
+          renderAdblock();
+          renderLanguage();
+          renderExtensions();
+          $('shapes-switch').classList.toggle('on', s.mdShapes !== false);
+          $('bm-switch').classList.toggle('on', !!s.showBookmarksBar);
+          $('clock-switch').classList.toggle('on', s.newtabShowClock !== false);
+          $('links-switch').classList.toggle('on', s.newtabShowLinks !== false);
+          $('bg-image').value = s.newtabBackgroundImage || '';
+        });
+      }
+
+      // ---------- первичный рендер ----------
+      if (window.zrTheme) window.zrTheme.apply(cfg); // стиль/тема/палитра из конфига
+      retranslate();
+      renderEngines();
+      renderHome();
+      renderStyleCards();
+      renderThemeMode();
+      bindSwitch('shapes-switch', () => s.mdShapes !== false, (next) => {
+        s.mdShapes = next;
+        patch({ mdShapes: next });
+      });
+      bindSwitch('bm-switch', () => !!s.showBookmarksBar, (next) => patch({ showBookmarksBar: next }));
+      renderAccents();
+      bindSwitch('clock-switch', () => s.newtabShowClock !== false, (next) => {
+        s.newtabShowClock = next;
+        patch({ newtabShowClock: next });
+      });
+      bindSwitch('links-switch', () => s.newtabShowLinks !== false, (next) => {
+        s.newtabShowLinks = next;
+        patch({ newtabShowLinks: next });
+      });
+      $('bg-image').value = s.newtabBackgroundImage || '';
+      $('bg-image').onchange = () => patch({ newtabBackgroundImage: $('bg-image').value.trim() });
+      renderPanelToggles();
+      renderAdblock();
+      renderVpn();
+      renderDownloads();
+      renderLanguage();
+      loadPasswords();
+      renderExtensions();
+      loadScripts();
+
+      // раздел из якоря (#privacy из меню ⋮ и т.п.)
+      const hash = location.hash.slice(1);
+      showPane(SECTIONS.some((x) => x.id === hash) ? hash : 'general');
+    })();
+  </script>
+</body>
+</html>

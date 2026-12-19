@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>История</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+    body {
+      padding: 40px 24px 64px;
+      min-height: 100vh;
+      display: block;
+    }
+    main {
+      max-width: 720px;
+      margin: 0 auto;
+    }
+    header.top {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .logo {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+    }
+    h1 {
+      margin: 0;
+      font-size: 22px;
+      font-weight: 500;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .toolbar .md3-input {
+      flex: 1;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      padding: 10px 14px;
+      border-radius: 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      margin-bottom: 8px;
+      transition: background 0.12s ease;
+    }
+    .row:hover {
+      background: var(--md-surface-container-high);
+    }
+    .ico {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      overflow: hidden;
+    }
+    .ico img {
+      width: 20px;
+      height: 20px;
+    }
+    .mid {
+      flex: 1;
+      min-width: 0;
+    }
+    .title {
+      font-size: 13.5px;
+      color: var(--md-on-surface);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .url {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .when {
+      flex: 0 0 auto;
+      font-size: 12px;
+      color: var(--md-on-surface-variant);
+      font-variant-numeric: tabular-nums;
+    }
+    .empty {
+      padding: 40px 16px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--md-on-surface-variant);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="logo">
+        <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
+      </div>
+      <h1 id="title">История</h1>
+    </header>
+
+    <div class="toolbar">
+      <input class="md3-input" id="filter" type="text" spellcheck="false" />
+      <button class="md3-btn danger" id="clear" type="button">Очистить историю</button>
+    </div>
+
+    <div id="list"></div>
+    <div class="empty hidden" id="empty">История пуста</div>
+  </main>
+
+  <script>
+    const bridge = window.zirconium;
+    let locale = { lang: 'en', dict: {} };
+    let items = [];
+    const $ = (id) => document.getElementById(id);
+
+    const t = (key) => {
+      const parts = key.split('.');
+      let node = locale.dict;
+      for (const p of parts) node = node && node[p];
+      return typeof node === 'string' ? node : key;
+    };
+
+    const GLOBE_SVG =
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+
+    function faviconOf(url) {
+      try {
+        const host = new URL(url).hostname;
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+      } catch {
+        return '';
+      }
+    }
+
+    function render() {
+      const box = $('list');
+      box.textContent = '';
+      const visible = items.slice(0, 400);
+      $('empty').classList.toggle('hidden', visible.length > 0);
+      for (const item of visible) {
+        const row = document.createElement('div');
+        row.className = 'row';
+
+        const ico = document.createElement('span');
+        ico.className = 'ico';
+        const img = document.createElement('img');
+        img.src = faviconOf(item.url);
+        img.alt = '';
+        img.addEventListener('error', () => {
+          ico.innerHTML = GLOBE_SVG;
+        });
+        ico.appendChild(img);
+
+        const mid = document.createElement('div');
+        mid.className = 'mid';
+        const title = document.createElement('div');
+        title.className = 'title';
+        title.textContent = item.title || item.url;
+        const url = document.createElement('div');
+        url.className = 'url';
+        url.textContent = item.url;
+        mid.append(title, url);
+
+        const when = document.createElement('span');
+        when.className = 'when';
+        when.textContent = new Date(item.ts).toLocaleString(locale.lang || 'en');
+
+        row.append(ico, mid, when);
+        row.addEventListener('click', () => {
+          location.href = item.url;
+        });
+        box.appendChild(row);
+      }
+    }
+
+    async function refresh() {
+      if (!bridge || !bridge.historyList) return;
+      try {
+        const res = await bridge.historyList($('filter').value.trim());
+        if (res && res.ok) {
+          items = res.items || [];
+          render();
+        }
+      } catch {
+        /* страница могла закрыться */
+      }
+    }
+
+    (async () => {
+      try {
+        locale = (await bridge.getLocale()) || locale;
+        if (!locale.dict) locale = { lang: 'en', dict: {} };
+      } catch {
+        /* дефолт */
+      }
+      document.documentElement.lang = locale.lang || 'en';
+      document.title = t('history.title');
+      $('title').textContent = t('history.title');
+      $('filter').placeholder = t('history.searchPlaceholder');
+      $('clear').textContent = t('history.clear');
+      $('empty').textContent = t('history.empty');
+
+      $('filter').addEventListener('input', refresh);
+      $('clear').addEventListener('click', async () => {
+        await bridge.historyClear();
+        items = [];
+        render();
+      });
+      await refresh();
+    })();
+  </script>
+</body>
+</html>

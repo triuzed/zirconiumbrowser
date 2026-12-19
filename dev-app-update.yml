@@ -1,0 +1,6 @@
+# Конфиг автообновления для режима разработки (npm start).
+# electron-updater читает его вместо встроенной конфигурации сборки,
+# когда установлено forceDevUpdateConfig = true (см. src/main/updater.js).
+provider: github
+owner: triuzed
+repo: zirconiumbrowser

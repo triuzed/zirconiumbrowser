@@ -1,0 +1,137 @@
+'use strict';
+
+/**
+ * Zirconium — точка входа main-процесса.
+ * Здесь только порядок запуска; вся логика — в src/main/*.
+ */
+
+const path = require('path');
+const { app, session, nativeTheme } = require('electron');
+const { MAIN_PARTITION } = require('./src/main/session-policy');
+
+// ---- Постоянные данные браузера ----
+// Фиксируем userData в системной папке пользователя:
+//   Windows: %APPDATA%\Zirconium
+//   Linux:   ~/.config/Zirconium
+//   macOS:   ~/Library/Application Support/Zirconium
+// Обязательно ДО app.ready: сюда же складываются settings.json,
+// passwords.json, партиция persist:zirconium-main и история загрузок.
+app.setPath('userData', path.join(app.getPath('appData'), 'Zirconium'));
+
+// ---- Флаги Chromium: производительность и свобода ----
+
+// GPU: аппаратная растеризация и zero-copy текстур (плавные страницы,
+// меньше копий кадра в памяти).
+app.commandLine.appendSwitch('enable-gpu-rasterization');
+app.commandLine.appendSwitch('enable-zero-copy');
+// Кэш: осмысленные лимиты вместо агрессивной выгрузки.
+app.commandLine.appendSwitch('disk-cache-size', 268435456); // 256 МБ
+app.commandLine.appendSwitch('media-cache-size', 134217728); // 128 МБ
+// Активное медиа не троттлится в фоне (музыка/видео играют ровно).
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// Захват экрана со системным звуком (Windows loopback).
+app.commandLine.appendSwitch('enable-features', 'LoopbackAudioInDisplayMediaCapture');
+
+// Анти-детект: убираем Blink-признак автоматизации, из-за которого Google,
+// YouTube и банки показывают «подозрительный браузер» и капчи.
+app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
+
+// Watchdog ставится ДО всего остального: даже ошибка инициализации
+// должна закончиться фирменным окном отчёта, а не молчаливым вылетом.
+const watchdog = require('./src/main/watchdog');
+watchdog.init();
+
+const { registerUiScheme, handleSessionProtocols } = require('./src/main/ui-protocol');
+const { configureSession } = require('./src/main/session-policy');
+const { setSession: setExtensionsSession, loadExtensions } = require('./src/main/extensions-loader');
+const chromeExtensions = require('./src/main/chrome-extensions');
+const i18n = require('./src/main/i18n');
+const userScripts = require('./src/main/user-scripts');
+const quickLinks = require('./src/main/quick-links');
+const history = require('./src/main/history');
+const settings = require('./src/main/settings');
+const bookmarks = require('./src/main/bookmarks');
+const passwords = require('./src/main/passwords');
+const downloads = require('./src/main/downloads');
+const adblock = require('./src/main/adblock');
+const vpn = require('./src/main/vpn');
+const netlog = require('./src/main/netlog');
+const popover = require('./src/main/popover');
+const popupLayer = require('./src/main/popup-layer');
+const updater = require('./src/main/updater');
+const extPopup = require('./src/main/ext-popup');
+const wm = require('./src/main/window-manager');
+const tm = require('./src/main/tab-manager');
+const { registerIpc } = require('./src/main/ipc');
+
+// Схемы zr:// (интерфейс) и zirconium:// (служебные страницы) объявляются
+// до app.ready — иначе привилегии не применятся.
+registerUiScheme();
+
+// Один экземпляр браузера: повторный запуск поднимает уже открытое окно.
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => wm.focusMainWindow());
+
+  app.whenReady().then(async () => {
+    // Постоянная сессия обычных окон + служебные схемы на ней.
+    const mainSession = session.fromPartition(MAIN_PARTITION);
+    handleSessionProtocols(mainSession);
+    // И на defaultSession (там живут служебные WebContentsView без партиции).
+    handleSessionProtocols(session.defaultSession);
+
+    configureSession(mainSession);      // режим максимальной свободы (UA Chrome и т.д.)
+    chromeExtensions.init(mainSession); // chrome.* API расширений (до загрузки расширений!)
+    setExtensionsSession(mainSession);   // расширения грузятся в постоянную сессию
+    await loadExtensions();              // иконки/попапы из /extensions
+    userScripts.init();                   // пользовательские JS/CSS по доменам
+    quickLinks.init();                    // редактируемые быстрые ссылки стартовой страницы
+    history.init();                       // история посещений (Ctrl+H)
+
+    i18n.init();                         // словари locales/*.json (10 языков)
+    settings.init();                     // настройки (язык, тема, панель…)
+    bookmarks.init();
+    passwords.init();                   // safeStorage + passwords.json
+    vpn.init();                         // кэш серверов подписки
+    downloads.init(mainSession);         // перехват will-download + история
+    adblock.init(mainSession);           // блокировщик рекламы и трекеров
+    netlog.hookSession(mainSession);     // сетевые логи
+    vpn.registerSession(mainSession);    // прокси применяется и к постоянной сессии
+    updater.init();                     // автообновление через GitHub Releases
+
+    registerIpc();                        // мосты main <-> renderer
+    popupLayer.init();                   // слой попапов поверх вкладок (меню ⋮, VPN, загрузки)
+    tm.init();                           // подписки менеджера вкладок (сон, медиа)
+    extPopup.init();                     // подписки popup'ов расширений
+    popover.init();                      // подписки поповеров (загрузки, щит)
+    updater.checkOnStartup();            // проверка обновлений через 5 с после старта
+
+    // «Как в системе»: смена системной темы мгновенно применяется ко всем
+    // окнам и служебным страницам (effectiveTheme уезжает пакетом настроек).
+    nativeTheme.on('updated', () => settings.broadcast());
+
+    // Инкогнито-партиции: свои перехватчики (загрузки, реклама, логи, VPN).
+    // Схемы zr:// и zirconium:// на партицию уже повесил window-manager.
+    wm.on('session-created', ({ session: incognitoSession }) => {
+      downloads.hookSession(incognitoSession);
+      adblock.hookSession(incognitoSession);
+      netlog.hookSession(incognitoSession);
+      vpn.registerSession(incognitoSession);
+    });
+
+    const main = wm.createMainWindow();  // BaseWindow + WebContentsView интерфейса
+    tm.createTab(settings.getHomePage(), { windowId: main.id, activate: true });
+
+    console.log(
+      `[zirconium] запущен: Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`
+    );
+    console.log(`[zirconium] издатель: triuzed`);
+    console.log(`[zirconium] данные браузера: ${app.getPath('userData')}`);
+    console.log(`[zirconium] язык интерфейса: ${i18n.payload().lang}`);
+    console.log(`[zirconium] стиль: ${settings.get().uiStyle}, тема: ${settings.effectiveTheme()}`);
+  });
+
+  app.on('window-all-closed', () => app.quit());
+}

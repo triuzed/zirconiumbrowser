@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>VPN</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+body {
+  margin: 0;
+  padding: 40px 24px 64px;
+  min-height: 100vh;
+  background: var(--md-surface);
+  display: block;
+  user-select: none;
+}
+main {
+  max-width: 720px;
+  margin: 0 auto;
+}
+header.top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.logo {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+h2 {
+  margin: 0 0 5px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+.hint {
+  margin: 0 0 14px;
+  font-size: 12.5px;
+  color: var(--md-on-surface-variant);
+}
+section {
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 16px;
+  padding: 20px 22px;
+  margin-bottom: 16px;
+}
+.toolbar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.toolbar .md3-input {
+  flex: 1;
+  height: 44px;
+}
+button.action {
+  height: 44px;
+  padding: 0 18px;
+  border-radius: 9999px;
+  border: 1px solid var(--md-outline);
+  background: transparent;
+  color: var(--md-primary);
+  font: 500 13.5px 'Segoe UI', system-ui, sans-serif;
+  cursor: default;
+  transition: background 0.12s ease;
+}
+button.action:hover {
+  background: var(--md-hover);
+}
+button.action.primary {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  border-color: var(--md-primary);
+  font-weight: 600;
+}
+button.action.primary:hover {
+  filter: brightness(1.08);
+  background: var(--md-primary);
+}
+button.action.danger {
+  color: var(--md-error);
+  border-color: rgba(242, 184, 181, 0.35);
+}
+button.action.danger:hover {
+  background: rgba(242, 184, 181, 0.1);
+}
+
+/* ---- VPN (стиль Happ, MD3) ---- */
+.connect-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 30px 24px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+.power {
+  width: 108px;
+  height: 108px;
+  border-radius: 9999px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--md-outline);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+.power:hover {
+  transform: scale(1.03);
+}
+.power:active {
+  transform: scale(0.96);
+}
+.power.on {
+  border-color: var(--md-primary);
+  background: var(--md-primary-container);
+  color: var(--md-primary);
+}
+.power.busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.status-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--md-on-surface);
+}
+.status-sub {
+  font-size: 12.5px;
+  color: var(--md-text-faint);
+  text-align: center;
+  max-width: 90%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.row {
+  display: flex;
+  gap: 10px;
+}
+.row .md3-input {
+  flex: 1;
+  height: 44px;
+}
+.toast-note {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--md-error);
+  min-height: 16px;
+}
+.toast-note.ok {
+  color: var(--md-success, #a8dab0);
+}
+.servers {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+.srv {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.srv:hover {
+  background: var(--md-hover);
+}
+.srv.selected {
+  background: var(--md-primary-container);
+  border-color: var(--md-outline-variant);
+}
+.srv-flag {
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--md-surface-container-high);
+  font-size: 12px;
+  font-weight: 700;
+}
+.srv-main {
+  flex: 1;
+  min-width: 0;
+}
+.srv-name {
+  font-size: 13px;
+  color: var(--md-on-surface);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srv-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--md-text-faint);
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.srv-ping {
+  flex: 0 0 auto;
+  font-size: 12px;
+  min-width: 52px;
+  text-align: right;
+  color: var(--md-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+.srv-ping.good {
+  color: var(--md-success, #a8dab0);
+}
+.srv-ping.bad {
+  color: var(--md-error);
+}
+.empty {
+  padding: 18px 6px;
+  font-size: 12.5px;
+  color: var(--md-text-faint);
+  text-align: center;
+}
+.switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 4px 0;
+}
+.switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 32px;
+  border-radius: 9999px;
+  background: var(--md-surface-container-highest);
+  border: 2px solid var(--md-outline);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  cursor: default;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-outline);
+  transform: translateY(-50%);
+  transition: transform 0.15s ease, background 0.15s ease, width 0.15s ease, height 0.15s ease;
+}
+.switch.on {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+}
+.switch.on::after {
+  left: 26px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-on-primary);
+}
+.domain-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+  </style>
+</head>
+<body>
+  <main>
+    <header class="top">
+      <div class="logo">
+        <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
+      </div>
+      <h1 id="title">VPN / прокси</h1>
+    </header>
+
+    <!-- Подключение -->
+    <div class="connect-card">
+      <button class="power" id="power" type="button" title="">
+        <svg id="power-icon" width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+      </button>
+      <div class="status-label" id="status-label">—</div>
+      <div class="status-sub" id="status-sub">—</div>
+    </div>
+
+    <!-- Подписка -->
+    <section>
+      <h2 id="sub-title">Подписка</h2>
+      <p class="hint" id="sub-hint">…</p>
+      <div class="row">
+        <input type="text" id="sub-url" spellcheck="false" placeholder="…" />
+        <button class="action" id="sub-load" type="button">…</button>
+      </div>
+      <div class="toast-note" id="sub-note"></div>
+    </section>
+
+    <!-- Серверы -->
+    <section>
+      <h2 id="servers-title">Серверы</h2>
+      <div class="servers" id="servers"></div>
+    </section>
+
+    <!-- Умный маршрут -->
+    <section>
+      <div class="switch-row">
+        <div>
+          <h2 id="smart-title" style="margin-bottom: 3px">Умный маршрут</h2>
+          <p class="hint" id="smart-hint" style="margin: 0">…</p>
+        </div>
+        <div class="switch" id="smart-switch"></div>
+      </div>
+      <div class="row" style="margin-top: 14px">
+        <input type="text" id="domain-input" placeholder="example.com" spellcheck="false" />
+        <button class="action" id="domain-add">…</button>
+      </div>
+      <div class="domain-chips" id="chips"></div>
+    </section>
+  </main>
+
+  <script>
+    const bridge = window.zirconium;
+    let locale = { lang: 'en', dict: {} };
+    let state = null; // пакет zr:vpn-state
+    let selectedId = null;
+
+    const $ = (id) => document.getElementById(id);
+    const t = (key, params) => {
+      const parts = key.split('.');
+      let node = locale.dict;
+      for (const p of parts) node = node && node[p];
+      let text = typeof node === 'string' ? node : key;
+      if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+      return text;
+    };
+
+    const SCHEME_BADGE = {
+      vless: 'VL',
+      vmess: 'VM',
+      trojan: 'TR',
+      socks5: 'S5',
+      http: 'HX',
+      https: 'HX',
+    };
+
+    function applyStaticTexts() {
+      document.documentElement.lang = locale.lang || 'en';
+      document.title = t('vpn.title');
+      $('title').textContent = t('vpn.title');
+      $('sub-title').textContent = t('vpn.subscriptionUrl');
+      $('sub-hint').textContent = t('vpn.subscriptionHint');
+      $('sub-url').placeholder = 'https://… / vless://… / socks5://…';
+      $('sub-load').textContent = t('vpn.load');
+      $('servers-title').textContent = t('vpn.servers');
+      $('smart-title').textContent = t('vpn.smartRoute');
+      $('smart-hint').textContent = t('vpn.smartRouteHint');
+      $('domain-add').textContent = t('vpn.addDomain');
+      $('domain-input').placeholder = t('vpn.domainPlaceholder');
+    }
+
+    function render() {
+      if (!state) return;
+      const connected = !!state.connected;
+      const connecting = !!state.connecting;
+
+      // Кнопка питания
+      const power = $('power');
+      power.classList.toggle('on', connected);
+      power.classList.toggle('busy', connecting);
+      power.title = connected ? t('vpn.disconnect') : t('vpn.connect');
+      $('status-label').textContent = connecting
+        ? t('vpn.connecting')
+        : connected
+          ? t('vpn.connected')
+          : t('vpn.disconnected');
+      $('status-sub').textContent = connected && state.server
+        ? `${state.server.name} · ${state.server.scheme}://${state.server.host}:${state.server.port}`
+        : state.error === 'core-missing'
+          ? t('vpn.coreMissing')
+          : '';
+
+      // Подписка (не перетираем ввод пользователя)
+      const subInput = $('sub-url');
+      if (
+        document.activeElement !== subInput &&
+        state.subscriptionUrl &&
+        subInput.value !== state.subscriptionUrl
+      ) {
+        subInput.value = state.subscriptionUrl;
+      }
+
+      // Список серверов
+      const box = $('servers');
+      box.textContent = '';
+      if (!state.servers.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = t('vpn.noServers');
+        box.appendChild(empty);
+      } else {
+        if (!selectedId) {
+          const remembered = state.servers.find((s) => state.server && s.id === state.server.id);
+          selectedId = remembered ? remembered.id : state.servers[0].id;
+        }
+        for (const srv of state.servers) {
+          const row = document.createElement('div');
+          row.className = 'srv' + (srv.id === selectedId ? ' selected' : '');
+
+          const flag = document.createElement('span');
+          flag.className = 'srv-flag';
+          flag.textContent = SCHEME_BADGE[srv.scheme] || '··';
+
+          const main = document.createElement('div');
+          main.className = 'srv-main';
+          const name = document.createElement('div');
+          name.className = 'srv-name';
+          name.textContent = srv.name;
+          const meta = document.createElement('div');
+          meta.className = 'srv-meta';
+          meta.textContent = `${srv.scheme}://${srv.host}:${srv.port}`;
+          main.append(name, meta);
+
+          const ping = document.createElement('span');
+          ping.className = 'srv-ping';
+          ping.dataset.serverId = srv.id;
+          ping.textContent = srv.id === (state.server && state.server.id) && connected
+            ? '•••'
+            : '— ' + t('vpn.ping');
+
+          row.append(flag, main, ping);
+          row.addEventListener('click', async () => {
+            selectedId = srv.id;
+            render();
+            const res = await bridge.vpnPing(srv.id);
+            const el = box.querySelector(`[data-server-id="${srv.id}"]`);
+            if (el) {
+              if (res && res.ok) {
+                el.textContent = `${res.ping} ${t('vpn.ms')}`;
+                el.className = 'srv-ping ' + (res.ping < 300 ? 'good' : 'bad');
+              } else {
+                el.textContent = '×';
+                el.className = 'srv-ping bad';
+              }
+            }
+          });
+          box.appendChild(row);
+        }
+      }
+
+      // Умный маршрут
+      $('smart-switch').classList.toggle('on', !!state.smartRoute);
+      renderChips(state.smartDomains || []);
+    }
+
+    function renderChips(domains) {
+      const chips = $('chips');
+      chips.textContent = '';
+      for (const domain of domains) {
+        const chip = document.createElement('span');
+        chip.className = 'chip';
+        const text = document.createElement('span');
+        text.textContent = domain;
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.title = t('vpn.removeDomain');
+        x.textContent = '×';
+        x.addEventListener('click', () => {
+          const next = (state.smartDomains || []).filter((d) => d !== domain);
+          bridge.vpnSetSmart(null, next).then(() => {
+            state.smartDomains = next;
+            renderChips(next);
+          });
+        });
+        chip.append(text, x);
+        chips.appendChild(chip);
+      }
+    }
+
+    async function loadState() {
+      // Начальное состояние придёт событием; запросим его через connect-канал нельзя,
+      // поэтому слушаем onVpnState и дергаем ping (безопасный канал) для инициализации.
+    }
+
+    (async () => {
+      try {
+        locale = (await bridge.getLocale()) || locale;
+        if (!locale.dict) locale = { lang: 'en', dict: {} };
+      } catch {
+        /* дефолт */
+      }
+      applyStaticTexts();
+
+      // Начальное состояние: подпишемся и попросим через отключение-статус? —
+      // main рассылает состояние при любом действии, а также при старте страниц нет.
+      // Поэтому читаем конфиг (smart domains) и ждём событий.
+      try {
+        const cfg = await bridge.getPageConfig();
+        if (cfg && cfg.settings) {
+          state = {
+            connected: false,
+            connecting: false,
+            server: null,
+            subscriptionUrl: cfg.settings.vpnSubscriptionUrl || '',
+            smartRoute: cfg.settings.vpnSmartRoute,
+            smartDomains: cfg.settings.vpnSmartDomains || [],
+            servers: [],
+            error: '',
+          };
+        }
+      } catch {
+        /* остаёмся на дефолтах */
+      }
+
+      bridge.onVpnState((payload) => {
+        state = Object.assign({}, state, payload);
+        render();
+      });
+      render();
+
+      $('sub-load').addEventListener('click', async () => {
+        const url = $('sub-url').value.trim();
+        if (!url) return;
+        $('sub-load').disabled = true;
+        const res = await bridge.vpnLoad(url);
+        $('sub-load').disabled = false;
+        const note = $('sub-note');
+        if (res && res.ok) {
+          note.className = 'toast-note ok';
+          note.textContent = t('vpn.loaded', { count: res.count });
+          selectedId = null;
+        } else {
+          note.className = 'toast-note';
+          note.textContent = res && res.error === 'core-missing'
+            ? t('vpn.coreMissing')
+            : `${t('vpn.subscriptionError')}${res && res.error ? ': ' + res.error : ''}`;
+        }
+        setTimeout(() => {
+          note.textContent = '';
+        }, 6000);
+      });
+
+      $('power').addEventListener('click', async () => {
+        if (state && state.connected) {
+          await bridge.vpnDisconnect();
+        } else if (selectedId || (state && state.servers.length)) {
+          const id = selectedId || state.servers[0].id;
+          await bridge.vpnConnect(id);
+        }
+      });
+
+      $('smart-switch').addEventListener('click', () => {
+        const next = !(state && state.smartRoute);
+        bridge.vpnSetSmart(next, null).then(() => {
+          state.smartRoute = next;
+          $('smart-switch').classList.toggle('on', next);
+        });
+      });
+
+      const addDomain = async () => {
+        const value = $('domain-input').value.trim().toLowerCase();
+        if (!/^[a-z0-9.-]+$/.test(value)) return;
+        const next = [...new Set([...(state.smartDomains || []), value])];
+        $('domain-input').value = '';
+        await bridge.vpnSetSmart(null, next);
+        state.smartDomains = next;
+        renderChips(next);
+      };
+      $('domain-add').addEventListener('click', addDomain);
+      $('domain-input').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') addDomain();
+      });
+    })();
+  </script>
+</body>
+</html>

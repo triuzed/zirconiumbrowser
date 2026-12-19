@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <script src="theme.js"></script>
+  <style>
+    /* ---- Главное меню ⋮ (popup поверх страницы, слой попапов) ---- */
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      overflow: hidden;
+      user-select: none;
+      font: 13.5px/1.5 'Segoe UI', system-ui, sans-serif;
+      border-radius: 14px;
+      outline: 1px solid var(--md-outline-variant);
+      outline-offset: -1px;
+    }
+    .menu {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 8px 0;
+      animation: menu-in 0.13s ease;
+    }
+    @keyframes menu-in {
+      from {
+        opacity: 0;
+        transform: translateY(-4px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .scroll::-webkit-scrollbar {
+      display: none;
+    }
+    .menu-item {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      height: 44px;
+      padding: 0 16px;
+      color: var(--md-on-surface);
+      font-size: 13.5px;
+      cursor: default;
+    }
+    .menu-item:hover {
+      background: var(--md-hover);
+    }
+    .menu-item .mi-icon {
+      flex: 0 0 22px;
+      display: grid;
+      place-items: center;
+      color: var(--md-on-surface-variant);
+    }
+    .menu-item .mi-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .menu-item .mi-extra {
+      flex: 0 0 auto;
+      font-size: 11.5px;
+      color: var(--md-text-faint);
+    }
+    .menu-item .mi-extra.count {
+      color: var(--md-primary);
+      font-weight: 600;
+    }
+    .menu-item .mi-extra.check {
+      color: var(--md-primary);
+      font-weight: 700;
+    }
+    .menu-item .mi-extra.vpn-on {
+      color: #7fce82;
+      font-weight: 700;
+    }
+    .menu-item.disabled {
+      opacity: 0.45;
+    }
+    .menu-divider {
+      flex: 0 0 auto;
+      height: 1px;
+      margin: 8px 12px;
+      background: var(--md-outline-variant);
+    }
+    /* мини-свитч внутри пункта меню (AdBlock) */
+    .menu-switch {
+      position: relative;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-highest);
+      border: 2px solid var(--md-outline);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .menu-switch::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--md-outline);
+      transform: translateY(-50%);
+      transition: transform 0.15s ease, background 0.15s ease, width 0.15s ease, height 0.15s ease;
+    }
+    .menu-switch.on {
+      background: var(--md-primary);
+      border-color: var(--md-primary);
+    }
+    .menu-switch.on::after {
+      transform: translate(14px, -50%);
+      width: 16px;
+      height: 16px;
+      background: var(--md-on-primary);
+    }
+    html[data-style='classic'] .menu-switch {
+      border-radius: 10px;
+    }
+    /* издатель снизу — фирменная подпись меню */
+    .menu-foot {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px 4px;
+      font-size: 11px;
+      color: var(--md-text-faint);
+      letter-spacing: 0.4px;
+      border-top: 1px solid var(--md-outline-variant);
+    }
+    .menu-foot .foot-logo {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+  </style>
+</head>
+<body>
+  <div class="menu">
+    <div class="scroll" id="items"></div>
+    <div class="menu-foot">
+      <img class="foot-logo" src="assets/icon.png" alt="" />
+      <span>Zirconium — triuzed</span>
+    </div>
+  </div>
+
+  <script>
+    const zr = window.zirconium;
+    let locale = { lang: 'en', dict: {} };
+    let state = { adblock: null, vpn: null, showBookmarksBar: false, activeTabId: null, hasVideo: false };
+
+    const t = (key, params) => {
+      const parts = key.split('.');
+      let node = locale.dict;
+      for (const p of parts) node = node && node[p];
+      let text = typeof node === 'string' ? node : key;
+      if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+      return text;
+    };
+
+    const ICONS = {
+      newTab:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+      incognito:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5C6.5 7 8.5 5 12 5s5.5 2 5.5 4.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><circle cx="8" cy="14.5" r="2.2"/><circle cx="16" cy="14.5" r="2.2"/><line x1="10.2" y1="14.5" x2="13.8" y2="14.5"/></svg>',
+      bookmarks:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
+      shield:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z"/><polyline points="8.6 12.2 11 14.6 15.6 10"/></svg>',
+      vpn:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>',
+      downloads:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>',
+      passwords:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="10.5" width="16" height="10" rx="2.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg>',
+      pip:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="2.5" y="4.5" width="19" height="15" rx="2.5"/><rect x="12.5" y="12.5" width="7" height="5" rx="1.5" fill="currentColor" stroke="none"/></svg>',
+      settings:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    };
+
+    const itemsEl = document.getElementById('items');
+
+    function close() {
+      zr.closePopup();
+    }
+
+    function item(icon, label, extra, onClick, { keepOpen = false, disabled = false } = {}) {
+      const el = document.createElement('div');
+      el.className = 'menu-item' + (disabled ? ' disabled' : '');
+      const iconEl = document.createElement('span');
+      iconEl.className = 'mi-icon';
+      iconEl.innerHTML = icon;
+      const labelEl = document.createElement('span');
+      labelEl.className = 'mi-label';
+      labelEl.textContent = label;
+      el.append(iconEl, labelEl);
+      if (extra) el.appendChild(extra);
+      el.addEventListener('click', () => {
+        if (disabled) return;
+        onClick();
+        if (!keepOpen) close();
+      });
+      itemsEl.appendChild(el);
+      return el;
+    }
+
+    function divider() {
+      const el = document.createElement('div');
+      el.className = 'menu-divider';
+      itemsEl.appendChild(el);
+    }
+
+    function shortCount(value) {
+      const n = Number(value) || 0;
+      if (n < 1000) return String(n);
+      if (n < 1000000) return (n / 1000).toFixed(1).replace('.', ',') + 'k';
+      return (n / 1000000).toFixed(1).replace('.', ',') + 'M';
+    }
+
+    function render() {
+      itemsEl.textContent = '';
+      document.documentElement.lang = locale.lang || 'en';
+
+      // 1) Новая вкладка
+      item(ICONS.newTab, t('header.newTab'), extraText('Ctrl+T'), () => zr.newTab());
+      // 2) Новое окно Инкогнито
+      item(ICONS.incognito, t('menu.newIncognitoWindow'), extraText('Ctrl+Shift+N'), () =>
+        zr.openIncognitoWindow()
+      );
+      // 3) Закладки (вкл/выкл панель)
+      const bmCheck = state.showBookmarksBar ? extraCheck('✓') : null;
+      item(ICONS.bookmarks, t('bookmarksSection.title'), bmCheck, () => zr.toggleBookmarksBar());
+
+      divider();
+
+      // 4) AdBlocker: счётчик + тумблер (меню остаётся открытым)
+      const adblock = state.adblock || {};
+      const adSwitch = document.createElement('span');
+      adSwitch.className = 'menu-switch' + (adblock.enabled ? ' on' : '');
+      adSwitch.title = adblock.enabled ? t('adblock.enabled') : t('adblock.disabled');
+      const adItem = item(
+        ICONS.shield,
+        t('adblock.title'),
+        adSwitch,
+        () => {
+          zr.adblockToggle();
+          // live-обновление придёт событием onAdblockState
+        },
+        { keepOpen: true }
+      );
+      if (adblock.blockedTotal > 0) {
+        adItem.appendChild(extraCount(shortCount(adblock.blockedTotal)));
+        adItem.appendChild(adSwitch); // счётчик перед тумблером
+      }
+
+      // 5) VPN / Proxy (● — подключено): открывает компактный поповер VPN.
+      // x=0 — main сам прикинет позицию кнопки VPN в шапке.
+      const vpn = state.vpn || {};
+      const vpnExtra = vpn.connected
+        ? (() => {
+            const el = document.createElement('span');
+            el.className = 'mi-extra vpn-on';
+            el.textContent = '●';
+            el.title = vpn.server ? vpn.server.name : '';
+            return el;
+          })()
+        : null;
+      item(ICONS.vpn, t('vpn.title'), vpnExtra, () => zr.vpnPopover(0));
+
+      // 6) Загрузки
+      item(ICONS.downloads, t('downloads.title'), extraText('Ctrl+J'), () =>
+        zr.newTab('zirconium://downloads/')
+      );
+      // 7) Пароли
+      item(ICONS.passwords, t('passwords.title'), null, () =>
+        zr.newTab('zirconium://settings/#privacy')
+      );
+
+      divider();
+
+      // 8) Картинка в картинке (активна, когда на странице есть видео)
+      item(
+        ICONS.pip,
+        t('menu.pip'),
+        null,
+        () => {
+          if (state.activeTabId != null) zr.pageAction(state.activeTabId, 'pip');
+        },
+        { disabled: !state.hasVideo }
+      );
+
+      // 9) Настройки
+      item(ICONS.settings, t('settings.title'), extraText('Ctrl+,'), () =>
+        zr.newTab('zirconium://settings/')
+      );
+    }
+
+    function extraText(text) {
+      const el = document.createElement('span');
+      el.className = 'mi-extra';
+      el.textContent = text;
+      return el;
+    }
+    function extraCheck(text) {
+      const el = document.createElement('span');
+      el.className = 'mi-extra check';
+      el.textContent = text;
+      return el;
+    }
+    function extraCount(text) {
+      const el = document.createElement('span');
+      el.className = 'mi-extra count';
+      el.textContent = text;
+      return el;
+    }
+
+    (async () => {
+      try {
+        const data = await zr.menuState();
+        if (data) {
+          if (data.locale) locale = data.locale;
+          state.adblock = data.adblock;
+          state.vpn = data.vpn;
+          state.showBookmarksBar = !!(data.settings && data.settings.showBookmarksBar);
+          state.activeTabId = data.activeTab ? data.activeTab.id : null;
+          state.hasVideo = !!(data.activeTab && data.activeTab.hasVideo);
+        }
+      } catch {
+        /* меню без данных не открывается */
+      }
+      render();
+
+      // Живые обновления счётчиков и тумблеров, пока меню открыто.
+      zr.onAdblockState((adblock) => {
+        state.adblock = adblock;
+        render();
+      });
+      zr.onVpnState((vpn) => {
+        state.vpn = vpn;
+        render();
+      });
+      zr.onSettings((payload) => {
+        if (payload && payload.settings) state.showBookmarksBar = !!payload.settings.showBookmarksBar;
+        if (payload && payload.locale) locale = payload.locale;
+        render();
+      });
+    })();
+
+    // Escape закрывает меню (фокус у popup — событие доходит сюда).
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') close();
+    });
+  </script>
+</body>
+</html>

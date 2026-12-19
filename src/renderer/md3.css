@@ -1,0 +1,575 @@
+/* ============================================================
+   Zirconium MD3 — Material Design 3 (Dark): токены и компоненты.
+   Подключается всеми внутренними страницами и поповерами.
+
+   Палитра — строго плоские слои, БЕЗ градиентов и бликов:
+     Surface................... #111214   (фон окна)
+     Surface Container.......... #1b1c20   (панели)
+     Surface Container High.... #24262b   (карточки, меню, вкладки)
+     Primary.................... #a8c7fa   (мягкий холодный стальной)
+     On Primary................. #0842a0   (текст/иконки на primary)
+     Primary Container.......... #2b313d   (активные кнопки, вкладки)
+     Blue Container............. #0842a0   (акцентные состояния/свитчи)
+   Скругления по MD3: пилюли 9999px (поля, переключатели),
+   12–16px — карточки и поповеры.
+   ============================================================ */
+
+:root {
+  /* слои поверхности */
+  --md-surface: #111214;
+  --md-surface-dim: #0d0e10;
+  --md-surface-container: #1b1c20;
+  --md-surface-container-high: #24262b;
+  --md-surface-container-highest: #2f3137;
+
+  /* акцент */
+  --md-primary: #a8c7fa;
+  --md-on-primary: #0842a0;
+  --md-primary-container: #2b313d;
+  --md-on-primary-container: #a8c7fa;
+  --md-blue-container: #0842a0;
+  --md-on-blue-container: #d7e3ff;
+
+  /* текст */
+  --md-on-surface: #e3e2e9;
+  --md-on-surface-variant: #b0b6c2;
+  --md-text-faint: #767c88;
+
+  /* линии и состояния */
+  --md-outline: #454a55;
+  --md-outline-variant: #2e3138;
+  --md-hover: rgba(255, 255, 255, 0.07);
+  --md-pressed: rgba(255, 255, 255, 0.12);
+  --md-error: #f2b8b5;
+  --md-on-error: #601410;
+  --md-success: #a8dab0;
+
+  /* тень MD3 (level 2) для меню и диалогов */
+  --md-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 8px 28px rgba(0, 0, 0, 0.35);
+  --md-radius-card: 16px;
+  --md-radius-small: 12px;
+  --md-radius-pill: 9999px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ============================================================
+   ВАЖНО: скрытые элементы скрыты ВСЕГДА.
+   Раньше .md3-scrim в md3.css не знал про .hidden, и модальное
+   окно «Добавить сайт» было открыто с самого запуска и не
+   закрывалось. Теперь правило жёсткое и с !important.
+   ============================================================ */
+.hidden,
+[hidden] {
+  display: none !important;
+}
+
+/* Диалоги (md3-scrim) по умолчанию ЗАКРЫТЫ — жёсткий display: none
+   и у подложки, и у самого окна (#site-modal). Открываются ТОЛЬКО
+   классом .shown (JS ставит его по клику на «+ Добавить сайт» /
+   иконку редактирования). */
+.md3-scrim,
+.modal-backdrop,
+#site-modal {
+  display: none !important;
+}
+.md3-scrim.shown,
+.modal-backdrop.shown {
+  display: grid !important;
+}
+/* окно диалога оживает только внутри открытой подложки */
+.md3-scrim.shown #site-modal,
+.modal-backdrop.shown #site-modal {
+  display: block !important;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font: 14px/1.55 'Segoe UI', system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+/* ---------- Кнопки ---------- */
+
+.md3-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 24px;
+  border: none;
+  border-radius: var(--md-radius-pill);
+  font: 500 14px 'Segoe UI', system-ui, sans-serif;
+  cursor: default;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+/* Filled — главное действие */
+.md3-btn.filled {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+.md3-btn.filled:hover {
+  box-shadow: 0 0 0 1px var(--md-primary), 0 1px 6px rgba(0, 0, 0, 0.3);
+}
+
+/* Tonal — вторичное действие */
+.md3-btn.tonal {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+.md3-btn.tonal:hover {
+  background: #363d4a;
+}
+
+/* Outlined */
+.md3-btn.outlined {
+  background: transparent;
+  color: var(--md-primary);
+  border: 1px solid var(--md-outline);
+}
+.md3-btn.outlined:hover {
+  background: var(--md-hover);
+}
+
+/* Text */
+.md3-btn.text {
+  background: transparent;
+  color: var(--md-primary);
+  padding: 0 12px;
+}
+.md3-btn.text:hover {
+  background: var(--md-hover);
+}
+
+.md3-btn.danger {
+  background: transparent;
+  color: var(--md-error);
+  border: 1px solid rgba(242, 184, 181, 0.35);
+}
+.md3-btn.danger:hover {
+  background: rgba(242, 184, 181, 0.1);
+}
+
+.md3-btn:active {
+  box-shadow: none;
+  transform: none;
+}
+
+/* ---------- Иконочные кнопки 32×32 (state layer) ---------- */
+
+.md3-icon-btn {
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--md-radius-pill);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  cursor: default;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.md3-icon-btn:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+.md3-icon-btn:active {
+  background: var(--md-pressed);
+}
+.md3-icon-btn.on {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+/* ---------- Переключатели (Switch) ---------- */
+
+.md3-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 52px;
+  height: 32px;
+  border-radius: var(--md-radius-pill);
+  background: var(--md-surface-container-highest);
+  border: 2px solid var(--md-outline);
+  transition: background 0.15s ease, border-color 0.15s ease;
+  cursor: default;
+}
+.md3-switch::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 6px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--md-outline);
+  transform: translateY(-50%);
+  transition: transform 0.15s ease, background 0.15s ease, width 0.15s ease, height 0.15s ease;
+}
+.md3-switch.on {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+}
+.md3-switch.on::after {
+  left: 26px;
+  width: 24px;
+  height: 24px;
+  background: var(--md-on-primary);
+}
+
+/* ---------- Поля ввода (Outlined Text Field) ---------- */
+
+.md3-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: var(--md-radius-pill);
+  border: 1px solid var(--md-outline);
+  background: transparent;
+  color: var(--md-on-surface);
+  font: 14px 'Segoe UI', system-ui, sans-serif;
+  outline: none;
+  user-select: text;
+}
+.md3-input:focus {
+  border-color: var(--md-primary);
+  border-width: 2px;
+  padding: 0 15px;
+}
+.md3-input::placeholder {
+  color: var(--md-text-faint);
+}
+
+textarea.md3-input {
+  height: auto;
+  min-height: 140px;
+  border-radius: var(--md-radius-small);
+  padding: 12px 14px;
+  font: 12.5px/1.5 ui-monospace, Consolas, monospace;
+  resize: vertical;
+}
+
+select.md3-input {
+  height: 44px;
+  cursor: default;
+  background: var(--md-surface-container);
+}
+
+/* ---------- Карточки ---------- */
+
+.md3-card {
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-card);
+  padding: 20px;
+}
+
+.md3-card.outlined {
+  background: transparent;
+}
+
+/* ---------- Чипы ---------- */
+
+.md3-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--md-radius-pill);
+  border: 1px solid var(--md-outline);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font-size: 13px;
+}
+.md3-chip .chip-x {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--md-text-faint);
+  font-size: 13px;
+}
+.md3-chip .chip-x:hover {
+  background: var(--md-pressed);
+  color: var(--md-error);
+}
+
+/* ---------- Меню (dropdown) ---------- */
+
+.md3-menu {
+  position: absolute;
+  min-width: 220px;
+  padding: 8px 0;
+  background: var(--md-surface-container-high);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-card);
+  box-shadow: var(--md-shadow);
+  z-index: 100;
+  animation: md3-menu-in 0.13s ease;
+}
+
+@keyframes md3-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.md3-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding: 0 16px;
+  font-size: 14px;
+  color: var(--md-on-surface);
+  cursor: default;
+}
+.md3-menu-item:hover {
+  background: var(--md-hover);
+}
+.md3-menu-item .mi-icon {
+  flex: 0 0 22px;
+  display: grid;
+  place-items: center;
+  color: var(--md-on-surface-variant);
+}
+.md3-menu-item .mi-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.md3-menu-item .mi-extra {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--md-text-faint);
+}
+.md3-menu-divider {
+  height: 1px;
+  margin: 8px 12px;
+  background: var(--md-outline-variant);
+}
+
+/* ---------- Диалоги ---------- */
+
+/* (базовое состояние .md3-scrim — display:none — задано в начале файла;
+   здесь только оформление открытого окна) */
+.md3-scrim.shown {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  place-items: center;
+  z-index: 200;
+  animation: md3-fade-in 0.15s ease;
+}
+
+.md3-dialog {
+  width: min(420px, 90vw);
+  padding: 24px;
+  background: var(--md-surface-container-high);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--md-radius-card);
+  box-shadow: var(--md-shadow);
+}
+.md3-dialog h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.md3-dialog p {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--md-on-surface-variant);
+}
+.md3-dialog .dialog-row {
+  margin-bottom: 12px;
+}
+.md3-dialog .dialog-row label {
+  display: block;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+  margin: 0 4px 6px;
+}
+.md3-dialog .dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+@keyframes md3-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ---------- Тост ---------- */
+
+.md3-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translate(-50%, 12px);
+  max-width: 76vw;
+  padding: 12px 20px;
+  background: var(--md-surface-container-highest);
+  color: var(--md-on-surface);
+  border-radius: var(--md-radius-small);
+  box-shadow: var(--md-shadow);
+  font-size: 13.5px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 300;
+}
+.md3-toast.visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* ---------- Скроллбар ---------- */
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--md-surface-container-highest);
+  border-radius: 5px;
+  border: 2px solid var(--md-surface);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--md-outline);
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ============================================================
+   СВЕТЛАЯ ТЕМА (MD3): поверхности #f8f9fa / #eef0f4 / #e2e5ec
+   Включается атрибутом <html data-theme="light"> (theme.js).
+   ============================================================ */
+
+html[data-theme='light'] {
+  --md-surface: #f8f9fa;
+  --md-surface-dim: #e9ebf0;
+  --md-surface-container: #eef0f4;
+  --md-surface-container-high: #e2e5ec;
+  --md-surface-container-highest: #d9dce3;
+
+  --md-on-surface: #1a1b1f;
+  --md-on-surface-variant: #43454d;
+  --md-text-faint: #6f727a;
+
+  --md-outline: #868a93;
+  --md-outline-variant: #d0d3da;
+  --md-hover: rgba(0, 0, 0, 0.06);
+  --md-pressed: rgba(0, 0, 0, 0.11);
+
+  --md-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+
+html[data-theme='light'] .md3-btn.tonal:hover {
+  background: #d6dae3;
+}
+
+html[data-theme='light'] .md3-scrim.shown {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme='light'] ::-webkit-scrollbar-thumb {
+  border-color: var(--md-surface-container);
+}
+
+/* ============================================================
+   СТАНДАРТНЫЙ СТИЛЬ (классический браузер): нейтральные
+   серые/чёрные тона и аккуратные скругления вместо пилюль.
+   Включается атрибутом <html data-style="classic"> (theme.js).
+   ============================================================ */
+
+html[data-style='classic'] {
+  --md-surface: #202124;
+  --md-surface-dim: #17181a;
+  --md-surface-container: #292a2d;
+  --md-surface-container-high: #323336;
+  --md-surface-container-highest: #3c4043;
+
+  --md-outline: #5f6368;
+  --md-outline-variant: #3c4043;
+
+  --md-radius-card: 8px;
+  --md-radius-small: 6px;
+}
+
+html[data-style='classic'][data-theme='light'] {
+  --md-surface: #ffffff;
+  --md-surface-dim: #f1f3f4;
+  --md-surface-container: #f1f3f4;
+  --md-surface-container-high: #e8eaed;
+  --md-surface-container-highest: #dadce0;
+
+  --md-outline: #9aa0a6;
+  --md-outline-variant: #dadce0;
+}
+
+/* Классика: без пилюль — аккуратные скругления */
+html[data-style='classic'] .md3-btn {
+  border-radius: 8px;
+}
+html[data-style='classic'] .md3-input {
+  border-radius: 8px;
+}
+html[data-style='classic'] .md3-switch {
+  border-radius: 10px;
+}
+html[data-style='classic'] .md3-chip {
+  border-radius: 8px;
+}
+
+/* ============================================================
+   ВЫКЛЮЧЕННЫЕ АНИМИРОВАННЫЕ ФИГУРЫ (тумблер «Материальные фигуры»):
+   морфинг-элементы замирают/скрываются, служебные анимации
+   (спиннеры, меню) остаются. В классическом стиле декоративных
+   фигур нет вовсе.
+   ============================================================ */
+
+body.no-shapes .morph-blob,
+body.no-shapes .morph-shape,
+html[data-style='classic'] .morph-blob,
+html[data-style='classic'] .morph-shape {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .morph-blob,
+  .morph-shape {
+    display: none !important;
+  }
+}

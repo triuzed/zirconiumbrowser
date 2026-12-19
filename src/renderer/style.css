@@ -1,0 +1,1003 @@
+/* ============================================================
+   Zirconium 1.0 — интерфейс шапки в Material Design 3 Expressive.
+   Строго плоские слои поверхности, БЕЗ градиентов и бликов.
+
+   Два стиля оформления (переключаются в Настройках мгновенно):
+     data-style="md3"     — MD3 Expressive: пилюли, мягкие слои,
+                            морфинг-фигуры, волнистый индикатор;
+     data-style="classic" — стандартный браузер: вкладки 8px,
+                            адресная строка 10px, нейтральные серые.
+
+   Темы: data-theme="dark" | "light" (третий режим — «Как в системе» —
+   вычисляет main через nativeTheme и присылает effectiveTheme).
+
+   Жёсткая однострочная сетка шапки (44px):
+     [лого] [← → ⟳] [адресная строка] [вкладки flex:1] [правый блок]
+   Правый блок (расширения · VPN · загрузки · инкогнито · ⋮ · — □ ×)
+   НИКОГДА не переносится: flex-shrink: 0; nowrap; no-drag.
+   ============================================================ */
+
+:root {
+  /* слои MD3 Dark */
+  --md-surface: #111214;
+  --md-surface-container: #1b1c20;
+  --md-surface-container-high: #24262b;
+  --md-surface-container-highest: #2f3137;
+
+  /* акцент (переопределяется из theme.js — палитры Material You) */
+  --md-primary: #a8c7fa;
+  --md-on-primary: #0842a0;
+  --md-primary-container: #2b313d;
+  --md-on-primary-container: #a8c7fa;
+
+  /* текст и линии */
+  --md-on-surface: #e3e2e9;
+  --md-on-surface-variant: #b0b6c2;
+  --md-text-faint: #767c88;
+  --md-outline: #454a55;
+  --md-outline-variant: #2e3138;
+  --md-hover: rgba(255, 255, 255, 0.07);
+  --md-pressed: rgba(255, 255, 255, 0.12);
+  --md-error: #f2b8b5;
+
+  /* формы (MD3 Expressive по умолчанию, классика переопределяет) */
+  --zr-radius-tab: 9999px;
+  --zr-radius-address: 9999px;
+  --zr-radius-btn: 9999px;
+  --zr-radius-switch: 9999px;
+
+  --md-shadow: 0 2px 6px rgba(0, 0, 0, 0.45), 0 8px 28px rgba(0, 0, 0, 0.35);
+  --md-radius-card: 16px;
+  --md-radius-small: 12px;
+}
+
+/* ---------- СВЕТЛАЯ ТЕМА (MD3): #f8f9fa / #eef0f4 / #e2e5ec ---------- */
+
+html[data-theme='light'] {
+  --md-surface: #f8f9fa;
+  --md-surface-container: #eef0f4;
+  --md-surface-container-high: #e2e5ec;
+  --md-surface-container-highest: #d9dce3;
+
+  --md-on-surface: #1a1b1f;
+  --md-on-surface-variant: #43454d;
+  --md-text-faint: #6f727a;
+  --md-outline: #868a93;
+  --md-outline-variant: #d0d3da;
+  --md-hover: rgba(0, 0, 0, 0.06);
+  --md-pressed: rgba(0, 0, 0, 0.11);
+
+  --md-shadow: 0 2px 6px rgba(0, 0, 0, 0.12), 0 8px 28px rgba(0, 0, 0, 0.14);
+}
+
+/* ---------- СТАНДАРТНЫЙ СТИЛЬ (классический браузер) ---------- */
+
+html[data-style='classic'] {
+  --md-surface: #202124;
+  --md-surface-container: #292a2d;
+  --md-surface-container-high: #323336;
+  --md-surface-container-highest: #3c4043;
+
+  --md-on-surface: #e8eaed;
+  --md-on-surface-variant: #9aa0a6;
+  --md-text-faint: #80868b;
+  --md-outline: #5f6368;
+  --md-outline-variant: #3c4043;
+  --md-hover: rgba(255, 255, 255, 0.08);
+  --md-pressed: rgba(255, 255, 255, 0.14);
+
+  /* аккуратные скругления вместо пилюль */
+  --zr-radius-tab: 8px;
+  --zr-radius-address: 10px;
+  --zr-radius-btn: 6px;
+  --zr-radius-switch: 10px;
+
+  --md-radius-card: 8px;
+  --md-radius-small: 6px;
+}
+
+html[data-style='classic'][data-theme='light'] {
+  --md-surface: #ffffff;
+  --md-surface-container: #f1f3f4;
+  --md-surface-container-high: #e8eaed;
+  --md-surface-container-highest: #dadce0;
+
+  --md-on-surface: #202124;
+  --md-on-surface-variant: #5f6368;
+  --md-text-faint: #80868b;
+  --md-outline: #9aa0a6;
+  --md-outline-variant: #dadce0;
+  --md-hover: rgba(0, 0, 0, 0.05);
+  --md-pressed: rgba(0, 0, 0, 0.1);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font: 13px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hidden {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  cursor: default;
+  outline: none;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--md-primary);
+  outline-offset: 1px;
+}
+
+/* ---------- Зоны перетаскивания окна ---------- */
+
+#header,
+#tabstrip,
+#tabs {
+  -webkit-app-region: drag;
+}
+
+/* Всё интерактивное в шапке кликабельно: кнопки, поля, вкладки,
+   быстрые зоны скролла. Правый блок инструментов — целиком no-drag. */
+.drag-region button,
+.drag-region input,
+.drag-region .no-drag,
+#tabs .tab,
+#tabs .tab *,
+#header-right,
+#header-right *,
+#ext-strip,
+#ext-strip * {
+  -webkit-app-region: no-drag;
+}
+
+/* ---------- Каркас ---------- */
+
+#chrome {
+  display: flex;
+  flex-direction: column;
+  background: var(--md-surface);
+}
+
+/* ---------- Однострочная шапка (жёсткая сетка) ---------- */
+
+#header {
+  height: 44px;
+  display: flex;
+  flex-wrap: nowrap; /* НИКОГДА не переносится на вторую строку */
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+  background: var(--md-surface); /* плоский слой, без градиентов */
+  border-bottom: 1px solid var(--md-outline-variant);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+/* Инкогнито: бейдж рядом с лого */
+#incognito-badge {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  margin-right: 2px;
+  padding: 0 12px;
+  border-radius: var(--zr-radius-btn);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 11.5px;
+  letter-spacing: 0.4px;
+  user-select: none;
+}
+
+/* ---------- Логотип Zirconium (настоящий icon.png) ---------- */
+
+.logobtn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  transition: background 0.12s ease;
+}
+
+.logobtn:hover {
+  background: var(--md-hover);
+}
+
+.logobtn:active {
+  background: var(--md-pressed);
+}
+
+/* Настоящий логотип проекта: src/renderer/assets/icon.png
+   (копия icon.png из корня); в окне Инкогнито — assets/incognito.png. */
+.logobtn .logo-img {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  display: block;
+}
+
+/* ---------- Кнопки навигации (Icon Button 32×32) ---------- */
+
+.navbtn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.navbtn:hover:not(:disabled) {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+.navbtn:disabled {
+  opacity: 0.3;
+}
+
+/* «Обновить» <-> «Остановить» */
+#btn-reload .icon-stop {
+  display: none;
+}
+#btn-reload.is-stop .icon-stop {
+  display: block;
+}
+#btn-reload.is-stop .icon-reload {
+  display: none;
+}
+
+/* ---------- Адресная строка (MD3: пилюля, классика: 10px) ---------- */
+
+#address-wrap {
+  flex: 0 1 360px;
+  min-width: 150px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-left: 2px;
+  padding: 0 4px 0 14px;
+  border-radius: var(--zr-radius-address);
+  background: var(--md-surface-container);
+  border: 1px solid transparent;
+  transition: background 0.13s ease, border-color 0.13s ease;
+}
+
+#address-wrap:focus-within {
+  background: var(--md-surface-container-high);
+  border-color: var(--md-primary);
+}
+
+#address-globe {
+  flex: 0 0 auto;
+  color: var(--md-text-faint);
+}
+
+#address {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-size: 13px;
+  user-select: text;
+}
+
+#address::placeholder {
+  color: var(--md-text-faint);
+  text-overflow: ellipsis;
+}
+
+/* Звезда закладки */
+.starbtn {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.starbtn:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+.starbtn .icon-star-filled {
+  display: none;
+}
+
+.starbtn.bookmarked {
+  color: var(--md-primary);
+}
+
+.starbtn.bookmarked .icon-star-outline {
+  display: none;
+}
+
+.starbtn.bookmarked .icon-star-filled {
+  display: block;
+}
+
+/* ---------- Вкладки: сжимаемый блок посередине ---------- */
+
+#tabstrip {
+  flex: 1 1 auto;
+  min-width: 0; /* сжимается, правый блок — никогда */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow: hidden;
+}
+
+#tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#tabs::-webkit-scrollbar {
+  display: none;
+}
+
+/* Вкладка — MD3-пилюля (классика: аккуратные 8px) */
+.tab {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  max-width: 200px;
+  flex: 0 1 170px;
+  height: 32px;
+  padding: 0 6px 0 10px;
+  border-radius: var(--zr-radius-tab);
+  transition: background 0.12s ease, opacity 0.2s ease;
+}
+
+.tab:hover {
+  background: var(--md-hover);
+}
+
+.tab.active {
+  background: var(--md-surface-container-high);
+}
+
+/* Классика: активная вкладка — с тонкой акцентной чертой снизу */
+html[data-style='classic'] .tab.active {
+  background: var(--md-surface-container-high);
+  box-shadow: inset 0 -2px 0 var(--md-primary);
+}
+
+/* Усыплённая вкладка — приглушена */
+.tab.sleeping {
+  opacity: 0.55;
+}
+.tab.sleeping:hover {
+  opacity: 0.85;
+}
+
+.tab-icon {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--md-on-surface-variant);
+}
+
+.tab-icon img {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+}
+
+.tab-icon.is-letter {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+  background: var(--md-surface-container-highest);
+  border-radius: 4px;
+}
+
+.tab-icon.is-loading {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--md-surface-container-highest);
+  border-top-color: var(--md-primary);
+  animation: zr-spin 0.75s linear infinite;
+}
+
+@keyframes zr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tab-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.tab.active .tab-title {
+  color: var(--md-on-surface);
+}
+
+/* Динамик: звук на вкладке, клик — мут */
+.tab-sound {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.tab-sound:hover {
+  background: var(--md-pressed);
+  color: var(--md-on-surface);
+}
+
+.tab-sound.is-muted {
+  color: var(--md-error);
+}
+
+.tab-close {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  opacity: 0;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.tab:hover .tab-close,
+.tab.active .tab-close {
+  opacity: 1;
+}
+
+.tab-close:hover {
+  background: var(--md-pressed);
+  color: var(--md-on-surface);
+}
+
+#btn-new-tab {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+#btn-new-tab:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+/* ---------- Правый блок инструментов: НИКОГДА не переносится ---------- */
+
+#header-right {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+  padding: 0 2px;
+  flex-shrink: 0; /* не сжимается вкладками */
+  white-space: nowrap;
+  -webkit-app-region: no-drag;
+}
+
+/* Иконки расширений (только когда установлены) */
+#ext-strip {
+  display: none; /* header.js показывает при наличии расширений */
+  align-items: center;
+  gap: 2px;
+  margin-right: 4px;
+}
+
+#ext-strip.has-ext {
+  display: flex;
+}
+
+.ext-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease;
+}
+
+.ext-btn:hover {
+  background: var(--md-hover);
+}
+
+.ext-btn img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+.ext-btn.is-letter {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Кнопки: VPN / загрузки / Инкогнито / меню ⋮ — Icon Buttons 32×32 */
+.actbtn {
+  position: relative;
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.actbtn:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+/* Кнопка VPN: индикатор состояния (зелёная точка = подключено) */
+#btn-vpn .vpn-dot {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #7fce82;
+  box-shadow: 0 0 0 2px var(--md-surface);
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+#btn-vpn.is-connected .vpn-dot {
+  opacity: 1;
+}
+
+#btn-vpn.is-connected {
+  color: var(--md-primary);
+}
+
+/* Кнопка Загрузок активна во время скачивания */
+#btn-downloads.is-active {
+  color: var(--md-primary);
+  background: var(--md-primary-container);
+}
+
+/* Кольцевой прогресс загрузок вокруг иконки */
+.dl-ring {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  transform: rotate(-90deg);
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+#btn-downloads.is-active .dl-ring {
+  opacity: 1;
+}
+
+.dl-ring-track {
+  fill: none;
+  stroke: rgba(128, 134, 139, 0.25);
+  stroke-width: 2;
+}
+
+.dl-ring-fill {
+  fill: none;
+  stroke: var(--md-primary);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-dasharray: 81.68; /* 2πr, r=13 */
+  stroke-dashoffset: 81.68;
+  transition: stroke-dashoffset 0.3s ease;
+}
+
+#btn-downloads.is-active .icon-dl {
+  opacity: 0.5;
+}
+
+/* Счётчик-бейдж (загрузки) */
+.badge {
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.badge:empty {
+  display: none;
+}
+
+/* ---------- Инфопанели (пароли, обновления) ---------- */
+
+#infobars {
+  display: flex;
+  flex-direction: column;
+  background: var(--md-surface-container);
+}
+
+.infobar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 44px;
+  padding: 0 10px 0 12px;
+  background: var(--md-surface-container);
+  border-bottom: 1px solid var(--md-outline-variant);
+  overflow: hidden;
+}
+
+.infobar .ib-icon {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--zr-radius-btn);
+  background: var(--md-surface-container-high);
+  color: var(--md-on-surface-variant);
+}
+
+#infobar-password .ib-icon {
+  color: var(--md-primary);
+}
+
+#infobar-update .ib-icon {
+  color: var(--md-success, #a8dab0);
+}
+
+.infobar .ib-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--md-on-surface);
+}
+
+.infobar .ib-text .ib-login {
+  color: var(--md-on-surface-variant);
+}
+
+.ib-btn {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 16px;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-primary);
+  font-size: 12.5px;
+  font-weight: 500;
+  transition: background 0.12s ease;
+}
+
+.ib-btn:hover {
+  background: var(--md-hover);
+}
+
+.ib-btn.primary {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-weight: 600;
+}
+
+.ib-btn.primary:hover {
+  background: var(--md-primary);
+  filter: brightness(1.08);
+}
+
+.ib-close {
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-text-faint);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.ib-close:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+/* Прогресс загрузки обновления */
+.ib-progress {
+  flex: 0 1 160px;
+  min-width: 80px;
+  height: 5px;
+  border-radius: 9999px;
+  background: var(--md-surface-container-highest);
+  overflow: hidden;
+}
+
+.ib-progress-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 9999px;
+  background: var(--md-success, #a8dab0);
+  transition: width 0.25s ease;
+}
+
+/* ---------- Управление окном ---------- */
+
+#window-controls {
+  display: flex;
+  height: 32px;
+  margin-left: 6px;
+  align-items: center;
+}
+
+.wbtn {
+  width: 44px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: var(--zr-radius-btn);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  transition: background 0.12s ease, color 0.12s ease;
+}
+
+.wbtn:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+
+.wbtn-close:hover {
+  background: #c42c1c;
+  color: #fff;
+}
+
+/* иконка «развернуть» <-> «восстановить» */
+#btn-toggle-maximize .icon-restore {
+  display: none;
+}
+
+body.is-maximized #btn-toggle-maximize .icon-restore {
+  display: block;
+}
+
+body.is-maximized #btn-toggle-maximize .icon-max {
+  display: none;
+}
+
+/* ---------- Панель закладок ---------- */
+
+#bookmarks-bar {
+  height: 36px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 0 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--md-surface);
+  border-bottom: 1px solid var(--md-outline-variant);
+}
+
+#bookmarks-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.bm-empty {
+  font-size: 12px;
+  color: var(--md-text-faint);
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.bm-item {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: var(--zr-radius-btn);
+  max-width: 190px;
+  transition: background 0.12s ease;
+}
+
+.bm-item:hover {
+  background: var(--md-hover);
+}
+
+.bm-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  color: var(--md-on-surface-variant);
+}
+
+.bm-icon img {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.bm-icon.is-letter {
+  font-size: 9px;
+  font-weight: 600;
+  color: var(--md-on-surface-variant);
+  background: var(--md-surface-container-highest);
+  border-radius: 4px;
+}
+
+.bm-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.bm-item:hover .bm-title {
+  color: var(--md-on-surface);
+}
+
+/* ---------- Индикатор загрузки ----------
+   MD3 Expressive: волнистый морфинг-индикатор (волна едет по полосе);
+   классика / выключенные фигуры: обычная бегущая полоса. */
+
+#loading-bar {
+  position: relative;
+  height: 3px;
+  overflow: hidden;
+  background: var(--md-surface-container);
+}
+
+#loading-bar-fill {
+  height: 100%;
+  width: 42%;
+  border-radius: 2px;
+  background: var(--md-primary); /* плоский акцент, без градиента */
+  opacity: 0;
+  transform: translateX(-110%);
+  transition: opacity 0.2s ease;
+}
+
+#loading-bar-fill.visible {
+  opacity: 1;
+  animation: zr-progress 1.15s ease-in-out infinite;
+}
+
+@keyframes zr-progress {
+  0% {
+    transform: translateX(-110%);
+  }
+  65% {
+    transform: translateX(160%);
+  }
+  100% {
+    transform: translateX(260%);
+  }
+}
+
+/* Волна MD3 Expressive — скрывается в классике и при no-shapes */
+#loading-wave {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 200%; /* два периода волны: сдвиг на 50% = бесшовный цикл */
+  height: 100%;
+  display: none;
+  color: var(--md-primary);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+#loading-wave.visible {
+  opacity: 0.9;
+  animation: zr-wave-slide 1.4s linear infinite;
+}
+
+@keyframes zr-wave-slide {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+html[data-style='md3'] body:not(.no-shapes) #loading-bar-fill {
+  display: none; /* вместо неё едет волна */
+}
+
+html[data-style='md3'] body:not(.no-shapes) #loading-wave {
+  display: block;
+}

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+</head>
+<body>
+  <!-- Хром браузера: жёсткая однострочная шапка 44px (MD3 Dark) +
+       инфопанели + опциональная панель закладок. Ниже хрома страницы
+       вкладок рисуются отдельными WebContentsView. -->
+  <div id="chrome">
+    <header id="header" class="drag-region">
+      <!-- Настоящий логотип Zirconium (icon.png проекта); в Инкогнито
+           renderer подставляет assets/incognito.png. Клик — домашняя -->
+      <button id="btn-home" class="logobtn drag-logo" type="button" data-i18n-title="header.home">
+        <img id="logo-img" class="logo-img" src="assets/icon.png" alt="Zirconium" />
+      </button>
+
+      <!-- Бейдж режима Инкогнито (только в окнах Инкогнито) -->
+      <div id="incognito-badge" class="hidden">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5C6.5 7 8.5 5 12 5s5.5 2 5.5 4.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><circle cx="8" cy="14.5" r="2.2"/><circle cx="16" cy="14.5" r="2.2"/><line x1="10.2" y1="14.5" x2="13.8" y2="14.5"/></svg>
+        <span>Инкогнито</span>
+      </div>
+
+      <!-- Навигация -->
+      <button id="btn-back" class="navbtn" data-i18n-title="header.back" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>
+      </button>
+      <button id="btn-forward" class="navbtn" data-i18n-title="header.forward" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg>
+      </button>
+      <button id="btn-reload" class="navbtn" data-i18n-title="header.reload" type="button">
+        <svg class="icon-reload" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        <svg class="icon-stop" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+      </button>
+
+      <!-- Умная адресная строка со звёздочкой закладки
+           (MD3: пилюля, классика: 10px — задаёт style.css) -->
+      <div id="address-wrap">
+        <svg id="address-globe" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <input id="address" type="text" spellcheck="false" autocomplete="off" />
+        <button id="btn-star" class="starbtn" data-i18n-title="header.addBookmark" type="button">
+          <svg class="icon-star-outline" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg class="icon-star-filled" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        </button>
+      </div>
+
+      <!-- Вкладки: сжимаемый блок (flex: 1; min-width: 0) -->
+      <div id="tabstrip">
+        <div id="tabs"><!-- вкладки рендерит modules/tabs-panel.js --></div>
+        <button id="btn-new-tab" data-i18n-title="header.newTab" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <!-- Правый блок инструментов: НИКОГДА не переносится (flex-shrink: 0;
+           nowrap; no-drag). Только самое нужное, аккуратные кнопки 32×32. -->
+      <div id="header-right">
+        <!-- 1) Контейнер расширений (виден только когда они установлены) -->
+        <div id="ext-strip"><!-- рендерит modules/header.js --></div>
+
+        <!-- 2) VPN: индикатор подключения, клик — компактный поповер -->
+        <button id="btn-vpn" class="actbtn" type="button" data-i18n-title="header.vpn">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>
+          <span class="vpn-dot"></span>
+        </button>
+
+        <!-- 3) Загрузки: иконка с круговым прогрессом во время скачивания -->
+        <button id="btn-downloads" class="actbtn" type="button" data-i18n-title="header.downloads">
+          <svg class="icon-dl" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>
+          <svg class="dl-ring" width="30" height="30" viewBox="0 0 30 30" fill="none">
+            <circle class="dl-ring-track" cx="15" cy="15" r="13"/>
+            <circle class="dl-ring-fill" id="dl-ring-fill" cx="15" cy="15" r="13"/>
+          </svg>
+          <span class="badge" id="downloads-badge"></span>
+        </button>
+
+        <!-- 4) Инкогнито: всегда видимая и кликабельная (иконка-маска) -->
+        <button id="btn-incognito" class="actbtn" type="button" data-i18n-title="header.incognito">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 9.5C6.5 7 8.5 5 12 5s5.5 2 5.5 4.5"/><line x1="3.5" y1="9.5" x2="20.5" y2="9.5"/><circle cx="8" cy="14.5" r="2.2"/><circle cx="16" cy="14.5" r="2.2"/><line x1="10.2" y1="14.5" x2="13.8" y2="14.5"/></svg>
+        </button>
+
+        <!-- 5) Главное меню ⋮: рендерится отдельным WebContentsView
+             поверх страницы (раньше обрезалось границей шапки) -->
+        <button id="btn-menu" class="actbtn" type="button" data-i18n-title="header.settings">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="0.6" fill="currentColor"/><circle cx="12" cy="12" r="0.6" fill="currentColor"/><circle cx="12" cy="19" r="0.6" fill="currentColor"/></svg>
+        </button>
+
+        <!-- 6) Управление окном -->
+        <div id="window-controls">
+          <button id="btn-minimize" class="wbtn" data-i18n-title="header.minimize" type="button">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="16" x2="18" y2="16"/></svg>
+          </button>
+          <button id="btn-toggle-maximize" class="wbtn" data-i18n-title="header.maximize" type="button">
+            <svg class="icon-max" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+            <svg class="icon-restore" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="9" width="10" height="10" rx="1"/><path d="M5 15V5h10"/></svg>
+          </button>
+          <button id="btn-close" class="wbtn wbtn-close" data-i18n-title="header.close" type="button">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Инфопанели под шапкой: «Сохранить пароль?» и панель обновления -->
+    <div id="infobars">
+      <div id="infobar-password" class="infobar hidden"><!-- рендерит modules/infobar.js --></div>
+      <div id="infobar-update" class="infobar hidden"><!-- рендерит modules/infobar.js --></div>
+    </div>
+
+    <!-- Панель закладок (включается настройкой / Ctrl+Shift+B) -->
+    <div id="bookmarks-bar" class="hidden"><!-- закладки рендерит modules/bookmarks-bar.js --></div>
+
+    <!-- Индикатор загрузки: MD3 Expressive — волна, классика — полоса -->
+    <div id="loading-bar">
+      <div id="loading-bar-fill"></div>
+      <svg id="loading-wave" viewBox="0 0 200 3" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 1.5 Q 6.25 0, 12.5 1.5 T 25 1.5 T 37.5 1.5 T 50 1.5 T 62.5 1.5 T 75 1.5 T 87.5 1.5 T 100 1.5 T 112.5 1.5 T 125 1.5 T 137.5 1.5 T 150 1.5 T 162.5 1.5 T 175 1.5 T 187.5 1.5 T 200 1.5 V 3 H 0 Z" fill="currentColor"/>
+      </svg>
+    </div>
+  </div>
+
+  <script type="module" src="renderer.js"></script>
+</body>
+</html>

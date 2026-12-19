@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+    /* ---- MD3 Expressive, строго плоские слои ---- */
+    body {
+      display: grid;
+      place-items: center;
+      background: var(--md-surface);
+      overflow-y: auto;
+      user-select: none;
+    }
+    body.incognito {
+      background: var(--md-surface-container);
+    }
+    /* фоны-настройки (тёмные сцены, без бликов) */
+    body.bg-warm {
+      background: #231711;
+    }
+    body.bg-ocean {
+      background: #0d1e2b;
+    }
+    body.bg-forest {
+      background: #10231a;
+    }
+    body.bg-aurora {
+      background: #151c31;
+    }
+    body.bg-image {
+      background-size: cover;
+      background-position: center;
+    }
+
+    main {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      padding: 44px 20px 56px;
+      transform: translateY(-1.5vh);
+      max-width: 760px;
+    }
+
+    /* ---- Логотип Zirconium (настоящий icon.png проекта) ---- */
+    .logo-wrap {
+      position: relative;
+      width: 116px;
+      height: 116px;
+      display: grid;
+      place-items: center;
+    }
+    .logo {
+      position: relative;
+      z-index: 1;
+      width: 88px;
+      height: 88px;
+      border-radius: 18px;
+      display: block;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Морфинг-фигура Material 3 Expressive: плавно вращающийся и
+       деформирующийся мягкий клевер/сквиркл за логотипом в акцентном
+       цвете с низкой прозрачностью. Отключается тумблером (body.no-shapes)
+       и в классическом стиле (data-style=classic). */
+    .morph-blob {
+      position: absolute;
+      inset: -14px;
+      z-index: 0;
+      color: var(--md-primary);
+      opacity: 0.16;
+      animation: blob-spin 26s linear infinite;
+      pointer-events: none;
+    }
+    .morph-blob path {
+      fill: currentColor;
+    }
+    @keyframes blob-spin {
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    /* Часы */
+    #clock {
+      font-size: 62px;
+      font-weight: 200;
+      letter-spacing: 4px;
+      color: var(--md-on-surface);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+    #clock-date {
+      margin-top: 4px;
+      font-size: 13px;
+      letter-spacing: 1.4px;
+      color: var(--md-on-surface-variant);
+      text-transform: capitalize;
+    }
+
+    .wordmark {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 300;
+      letter-spacing: 7px;
+      color: var(--md-on-surface);
+    }
+    body.incognito .wordmark {
+      color: var(--md-primary);
+    }
+
+    /* Поиск — MD3 Search Bar (пилюля) */
+    form {
+      display: flex;
+      width: min(560px, 88vw);
+      height: 48px;
+      border-radius: 9999px;
+      background: var(--md-surface-container);
+      border: 1px solid transparent;
+      align-items: center;
+      padding-left: 16px;
+      transition: border-color 0.13s ease, background 0.13s ease;
+    }
+    form:focus-within {
+      background: var(--md-surface-container-high);
+      border-color: var(--md-primary);
+    }
+    input {
+      flex: 1;
+      height: 100%;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--md-on-surface);
+      font-size: 15px;
+      user-select: text;
+    }
+    input::placeholder {
+      color: var(--md-text-faint);
+    }
+    form button {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 0 9999px 9999px 0;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      display: grid;
+      place-items: center;
+    }
+    form button:hover {
+      background: var(--md-hover);
+      color: var(--md-on-surface);
+    }
+
+    /* Классика: поиск — аккуратный прямоугольник */
+    html[data-style='classic'] form {
+      border-radius: 10px;
+    }
+    html[data-style='classic'] form button {
+      border-radius: 0 10px 10px 0;
+    }
+
+    /* ---- Быстрые ссылки: реальные фавиконки + фигурные контейнеры ---- */
+    #links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .ql-wrap {
+      position: relative;
+    }
+    .ql {
+      width: 104px;
+      height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      color: var(--md-on-surface-variant);
+      font-size: 12px;
+      text-decoration: none;
+      text-align: center;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .ql:hover {
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+    }
+    .ql .ql-name {
+      max-width: 88px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* Фигурный MD3-контейнер иконки: плавно меняет форму при наведении
+       (пилюля → сквиркл + лёгкий поворот). Отключается при no-shapes
+       и в классическом стиле. */
+    .ql .ql-ico {
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--md-surface-container-highest);
+      transition: border-radius 0.4s cubic-bezier(0.2, 0, 0, 1), transform 0.4s cubic-bezier(0.2, 0, 0, 1);
+    }
+    .ql .ql-ico img {
+      width: 22px;
+      height: 22px;
+      border-radius: 5px;
+      display: block;
+    }
+    .ql .ql-ico svg {
+      width: 19px;
+      height: 19px;
+      color: var(--md-on-surface-variant);
+    }
+    html[data-style='md3'] body:not(.no-shapes) .ql:hover .ql-ico {
+      border-radius: 9999px 14px 9999px 14px;
+      transform: rotate(-6deg) scale(1.08);
+    }
+
+    .ql .ql-globe {
+      color: var(--md-on-surface-variant);
+    }
+
+    /* кнопка ⋮ редактирования — появляется при наведении */
+    .ql-edit {
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: none;
+      border-radius: 9999px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      opacity: 0;
+      transition: opacity 0.12s ease, background 0.12s ease;
+      z-index: 2;
+    }
+    .ql-wrap:hover .ql-edit {
+      opacity: 1;
+    }
+    .ql-edit:hover {
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+    }
+    /* «+ Добавить сайт» — MD3 Outlined Card */
+    .ql-add {
+      width: 104px;
+      height: 104px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 16px;
+      border: 1.5px dashed var(--md-outline);
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 12px;
+      transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+    }
+    .ql-add:hover {
+      background: var(--md-hover);
+      border-color: var(--md-primary);
+      color: var(--md-primary);
+    }
+    .ql-add svg {
+      width: 22px;
+      height: 22px;
+    }
+    html[data-style='classic'] .ql,
+    html[data-style='classic'] .ql-add {
+      border-radius: 8px;
+    }
+
+    .hint {
+      margin: 2px 0 0;
+      font-size: 13px;
+      letter-spacing: 1px;
+      color: var(--md-on-surface-variant);
+      text-align: center;
+    }
+    body.incognito .hint {
+      color: var(--md-primary);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Логотип Zirconium (настоящий icon.png; в Инкогнито — incognito.png)
+         + морфинг-фигура MD3 Expressive за ним -->
+    <div class="logo-wrap">
+      <svg class="morph-blob" viewBox="0 0 200 200" aria-hidden="true">
+        <path>
+          <animate
+            attributeName="d"
+            dur="14s"
+            repeatCount="indefinite"
+            values="M 100.0 18.0 C 119.3 18.0 144.3 28.4 158.0 42.0 C 171.6 55.7 182.0 80.7 182.0 100.0 C 182.0 119.3 171.6 144.3 158.0 158.0 C 144.3 171.6 119.3 182.0 100.0 182.0 C 80.7 182.0 55.7 171.6 42.0 158.0 C 28.4 144.3 18.0 119.3 18.0 100.0 C 18.0 80.7 28.4 55.7 42.0 42.0 C 55.7 28.4 80.7 18.0 100.0 18.0 Z;
+                    M 100.0 14.0 C 115.6 14.0 132.3 39.0 146.7 53.3 C 161.0 67.7 186.0 84.4 186.0 100.0 C 186.0 115.6 161.0 132.3 146.7 146.7 C 132.3 161.0 115.6 186.0 100.0 186.0 C 84.4 186.0 67.7 161.0 53.3 146.7 C 39.0 132.3 14.0 115.6 14.0 100.0 C 14.0 84.4 39.0 67.7 53.3 53.3 C 67.7 39.0 84.4 14.0 100.0 14.0 Z;
+                    M 100.0 12.0 C 116.7 12.2 136.5 35.8 149.5 50.5 C 162.5 65.2 177.5 83.0 178.0 100.0 C 178.5 117.0 165.3 138.3 152.3 152.3 C 139.3 166.3 116.7 184.7 100.0 184.0 C 83.3 183.3 66.9 162.1 51.9 148.1 C 36.9 134.1 10.5 116.5 10.0 100.0 C 9.5 83.5 34.1 63.8 49.1 49.1 C 64.1 34.4 83.3 11.8 100.0 12.0 Z;
+                    M 100.0 18.0 C 119.3 18.0 144.3 28.4 158.0 42.0 C 171.6 55.7 182.0 80.7 182.0 100.0 C 182.0 119.3 171.6 144.3 158.0 158.0 C 144.3 171.6 119.3 182.0 100.0 182.0 C 80.7 182.0 55.7 171.6 42.0 158.0 C 28.4 144.3 18.0 119.3 18.0 100.0 C 18.0 80.7 28.4 55.7 42.0 42.0 C 55.7 28.4 80.7 18.0 100.0 18.0 Z" />
+        </path>
+      </svg>
+      <img class="logo" id="logo" src="assets/icon.png" alt="Zirconium" />
+    </div>
+
+    <div id="clock-wrap" class="hidden">
+      <div id="clock">--:--</div>
+      <div id="clock-date"></div>
+    </div>
+
+    <h1 class="wordmark">ZIRCONIUM</h1>
+
+    <form id="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="color: var(--md-text-faint); flex: 0 0 auto"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+      <input name="q" type="text" id="search-input" autocomplete="off" autofocus />
+      <button type="submit" title="→">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </button>
+    </form>
+
+    <!-- Быстрые ссылки: реальные фавиконки Google s2 + «+ Добавить сайт» -->
+    <div id="links"></div>
+
+    <p class="hint" id="hint">По-настоящему ваш браузер</p>
+  </main>
+
+  <!-- Модальное окно добавления/редактирования ссылки (MD3 Dialog).
+       По умолчанию ЖЁСТКО закрыто: display:none через .hidden + [hidden]
+       + .modal-backdrop/#site-modal из md3.css. Открывается ТОЛЬКО
+       по клику «+ Добавить сайт» или ⋮ на карточке (класс .shown). -->
+  <div class="modal-backdrop md3-scrim hidden" id="dialog-scrim" hidden>
+    <div class="md3-dialog" id="site-modal" role="dialog" aria-modal="true">
+      <h3 id="dialog-title">Добавить сайт</h3>
+      <p id="dialog-sub">Ссылка появится на стартовой странице</p>
+      <div class="dialog-row">
+        <label for="link-name" id="label-name">Название</label>
+        <input class="md3-input" id="link-name" type="text" spellcheck="false" />
+      </div>
+      <div class="dialog-row">
+        <label for="link-url" id="label-url">Адрес (URL)</label>
+        <input class="md3-input" id="link-url" type="text" placeholder="https://example.com" spellcheck="false" />
+      </div>
+      <div class="dialog-actions">
+        <button class="md3-btn danger" id="link-delete" type="button" style="margin-right: auto">Удалить</button>
+        <button class="md3-btn text" id="link-cancel" type="button">Отмена</button>
+        <button class="md3-btn filled" id="link-save" type="button">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (async () => {
+      const $ = (id) => document.getElementById(id);
+      const isIncognito = new URLSearchParams(location.search).get('incognito') === '1';
+      document.body.classList.toggle('incognito', isIncognito);
+      // В окне Инкогнито — фирменный знак Инкогнито (build/incognito.png)
+      if (isIncognito) $('logo').src = 'assets/incognito.png';
+
+      const bridge = window.zirconium;
+      let cfg = null;
+      try {
+        cfg = await bridge.getPageConfig();
+      } catch {
+        /* вне Zirconium — дефолты */
+      }
+      const settings = (cfg && cfg.settings) || {};
+      const locale = (cfg && cfg.locale) || { lang: 'en', dict: {} };
+      const t = (key, params) => {
+        const parts = key.split('.');
+        let node = locale.dict;
+        for (const p of parts) node = node && node[p];
+        let text = typeof node === 'string' ? node : key;
+        if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+        return text;
+      };
+
+      document.documentElement.lang = locale.lang || 'en';
+      document.title = isIncognito ? t('newtab.incognito') : 'Zirconium';
+      $('search-input').placeholder = t('newtab.searchPlaceholder');
+      $('hint').textContent = isIncognito ? t('newtab.incognitoHint') : t('newtab.slogan');
+      $('dialog-title').textContent = t('quicklinks.addSite');
+      $('dialog-sub').textContent = t('newtab.slogan');
+      $('label-name').textContent = t('quicklinks.nameLabel');
+      $('label-url').textContent = t('quicklinks.urlLabel');
+      $('link-name').placeholder = t('quicklinks.nameLabel');
+      $('link-cancel').textContent = t('common.cancel');
+      $('link-save').textContent = t('common.save');
+      $('link-delete').textContent = t('common.delete');
+
+      // ---- фон ----
+      const bg = settings.newtabBackground || 'none';
+      if (bg === 'image' && settings.newtabBackgroundImage) {
+        document.body.classList.add('bg-image');
+        document.body.style.backgroundImage = `url("${settings.newtabBackgroundImage}")`;
+      } else if (bg !== 'none' && bg !== 'image') {
+        document.body.classList.add(`bg-${bg}`);
+      }
+
+      // ---- часы ----
+      const showClock = settings.newtabShowClock !== false && !isIncognito;
+      $('clock-wrap').classList.toggle('hidden', !showClock);
+      if (showClock) {
+        const tick = () => {
+          const now = new Date();
+          $('clock').textContent = now.toLocaleTimeString(locale.lang || 'ru', {
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+          $('clock-date').textContent = now.toLocaleDateString(locale.lang || 'ru', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+          });
+        };
+        tick();
+        setInterval(tick, 15000);
+      }
+
+      // ---- быстрые ссылки: фавиконки Google s2 + запасной глобус ----
+      const GLOBE_SVG =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+      const DOT_SVG =
+        '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>';
+
+      const showLinks = settings.newtabShowLinks !== false && !isIncognito;
+      const linksEl = $('links');
+      linksEl.classList.toggle('hidden', !showLinks);
+
+      let editingId = null; // null — добавление новой ссылки
+
+      function faviconOf(url) {
+        try {
+          const host = new URL(url).hostname;
+          return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+        } catch {
+          return '';
+        }
+      }
+
+      function renderLinks(items) {
+        linksEl.textContent = '';
+        for (const link of items) {
+          const wrap = document.createElement('div');
+          wrap.className = 'ql-wrap';
+
+          const a = document.createElement('a');
+          a.className = 'ql';
+          a.href = link.url;
+          a.title = link.title;
+
+          // фигурный MD3-контейнер: фавиконка, при ошибке — SVG-глобус
+          const ico = document.createElement('span');
+          ico.className = 'ql-ico';
+          const img = document.createElement('img');
+          img.src = faviconOf(link.url);
+          img.alt = '';
+          img.loading = 'lazy';
+          img.addEventListener('error', () => {
+            ico.textContent = '';
+            ico.innerHTML = GLOBE_SVG;
+            ico.classList.add('ql-globe');
+          });
+          ico.appendChild(img);
+
+          const name = document.createElement('span');
+          name.className = 'ql-name';
+          name.textContent = link.title;
+          a.append(ico, name);
+
+          // ⋮ на карточке: редактирование ссылки (видна при наведении)
+          const edit = document.createElement('button');
+          edit.className = 'ql-edit';
+          edit.type = 'button';
+          edit.title = t('common.edit');
+          edit.innerHTML = DOT_SVG;
+          edit.addEventListener('click', (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            openDialog(link);
+          });
+
+          wrap.append(a, edit);
+          linksEl.appendChild(wrap);
+        }
+
+        // «+ Добавить сайт» — MD3 Outlined Card в конце списка
+        const add = document.createElement('button');
+        add.className = 'ql-add';
+        add.type = 'button';
+        add.title = t('quicklinks.addSite');
+        add.innerHTML =
+          '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+        const addLabel = document.createElement('span');
+        addLabel.textContent = t('quicklinks.addSite');
+        add.appendChild(addLabel);
+        add.addEventListener('click', () => openDialog(null));
+        linksEl.appendChild(add);
+      }
+
+      async function loadLinks() {
+        if (!showLinks || !bridge || !bridge.quickLinksList) return;
+        try {
+          const res = await bridge.quickLinksList();
+          if (res && res.ok) renderLinks(res.items || []);
+        } catch {
+          /* ссылки недоступны — пустая сетка с «+» */
+        }
+      }
+
+      // ---- модальное окно (MD3 Dialog): гарантированно закрыто ----
+      const scrim = $('dialog-scrim');
+
+      function openDialog(link) {
+        editingId = link ? link.id : null;
+        $('dialog-title').textContent = link ? t('quicklinks.editSite') : t('quicklinks.addSite');
+        $('link-name').value = link ? link.title : '';
+        $('link-url').value = link ? link.url : '';
+        $('link-delete').classList.toggle('hidden', !link);
+        // открыть: снять .hidden и [hidden], поставить .shown
+        scrim.classList.remove('hidden');
+        scrim.removeAttribute('hidden');
+        scrim.classList.add('shown');
+        $('link-name').focus();
+      }
+
+      function closeDialog() {
+        // закрыть: убрать .shown, вернуть .hidden и [hidden] — тройная защита
+        scrim.classList.remove('shown');
+        scrim.classList.add('hidden');
+        scrim.setAttribute('hidden', '');
+        editingId = null;
+      }
+
+      // Закрытие: «Отмена», клик по тёмному фону вокруг окна, Escape.
+      $('link-cancel').addEventListener('click', closeDialog);
+      // клик по подложке (вне самой карточки диалога) — закрыть
+      scrim.addEventListener('mousedown', (event) => {
+        if (!event.target.closest('#site-modal')) closeDialog();
+      });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          // закрыт ли диалог — проверяем ФАКТИЧЕСКОЕ состояние, а не класс
+          if (scrim.classList.contains('shown')) closeDialog();
+        }
+      });
+      // Enter в полях — сохранить
+      $('link-url').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') $('link-save').click();
+      });
+      $('link-name').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') $('link-url').focus();
+      });
+      $('link-save').addEventListener('click', async () => {
+        const url = $('link-url').value.trim();
+        const title = $('link-name').value.trim();
+        if (!/^https?:\/\/[^\s]+$/i.test(url)) {
+          $('link-url').focus();
+          return;
+        }
+        await bridge.quickLinksSave({ id: editingId, title, url });
+        closeDialog();
+        loadLinks();
+      });
+      $('link-delete').addEventListener('click', async () => {
+        if (editingId) {
+          await bridge.quickLinksDelete(editingId);
+          closeDialog();
+          loadLinks();
+        }
+      });
+
+      // ---- поиск: движок из настроек ----
+      let template = 'https://www.google.com/search?q=%s';
+      if (cfg && cfg.search && cfg.search.template) template = cfg.search.template;
+      $('search').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const q = $('search-input').value.trim();
+        if (!q) return;
+        if (/^(https?:\/\/|\d+\.\d+\.|localhost)/i.test(q)) {
+          location.href = q.startsWith('http') ? q : `https://${q}`;
+        } else {
+          location.href = template.replace('%s', encodeURIComponent(q));
+        }
+      });
+
+      // ---- мгновенное применение настроек (язык/фон/часы/ссылки) ----
+      if (bridge && bridge.onSettings) {
+        bridge.onSettings((payload) => {
+          if (payload && payload.locale) {
+            const loc = payload.locale;
+            const tt = (key) => {
+              const parts = key.split('.');
+              let node = loc.dict;
+              for (const p of parts) node = node && node[p];
+              return typeof node === 'string' ? node : key;
+            };
+            $('search-input').placeholder = tt('newtab.searchPlaceholder');
+            $('hint').textContent = isIncognito ? tt('newtab.incognitoHint') : tt('newtab.slogan');
+          }
+        });
+      }
+
+      loadLinks();
+    })();
+  </script>
+</body>
+</html>

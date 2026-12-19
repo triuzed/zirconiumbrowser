@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <!-- Общее оформление: стиль (MD3 Expressive / классика), тема, палитра -->
+  <script src="theme.js"></script>
+  <style>
+/* ---- Окно отчёта о сбое (MD3) ---- */
+* {
+  -webkit-app-region: drag;
+}
+button, textarea, a, .reason {
+  -webkit-app-region: no-drag;
+}
+html, body {
+  height: 100%;
+  margin: 0;
+}
+body {
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  overflow: hidden;
+}
+.wrap {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 20px;
+  gap: 14px;
+}
+header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.logo {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 500;
+}
+.sad {
+  font-size: 34px;
+  line-height: 1;
+  margin-left: auto;
+}
+p.msg {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.pub-line {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--md-text-faint);
+}
+.reason-label {
+  margin: 0 0 -6px;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+.reason {
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: 12px;
+  padding: 10px 13px;
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 11.5px;
+  color: var(--md-on-surface-variant);
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+  user-select: text;
+}
+.support {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+}
+.support .mail {
+  font-size: 13px;
+  color: var(--md-primary);
+  user-select: text;
+}
+.support .sub {
+  font-size: 11.5px;
+  color: var(--md-text-faint);
+  margin-top: 1px;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+}
+button {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 9999px;
+  border: 1px solid var(--md-outline);
+  background: transparent;
+  color: var(--md-on-surface-variant);
+  font: 13px 'Segoe UI', system-ui, sans-serif;
+  cursor: default;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+button:hover {
+  background: var(--md-hover);
+  color: var(--md-on-surface);
+}
+button.primary {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+  font-weight: 600;
+  border-color: var(--md-primary);
+}
+button.primary:hover {
+  background: var(--md-primary);
+  filter: brightness(1.08);
+}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="logo">
+        <img src="assets/icon.png" alt="Zirconium" style="width: 100%; height: 100%; border-radius: 6px" />
+      </div>
+      <h1 id="title">Zirconium — ошибка</h1>
+      <div class="sad" title="):">😵</div>
+    </header>
+
+    <p class="msg" id="message">Ой-ой! Zirconium столкнулся с проблемой и экстренно завершился.</p>
+
+    <p class="pub-line" id="publisher-line"></p>
+
+    <p class="reason-label" id="reason-label">Причина ошибки:</p>
+    <div class="reason" id="reason">…</div>
+
+    <div class="support">
+      <div>
+        <div class="mail" id="email">galkatt639@gmail.com</div>
+        <div class="sub" id="support-sub">Напишите нам — разберёмся</div>
+      </div>
+      <div style="margin-left: auto; display: flex; gap: 8px">
+        <button id="copy-email" type="button">Скопировать почту</button>
+        <button id="mailto" type="button">Написать</button>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button id="copy-log" type="button">Скопировать лог</button>
+      <button id="restart" class="primary" type="button">Перезапустить Zirconium</button>
+    </div>
+  </div>
+
+  <script>
+    // Мини-словарь на 10 языков: окно ошибки обязано говорить на языке
+    // пользователя, даже если остальная локализация недоступна.
+    const S = {
+      ru: {
+        title: 'Zirconium — ошибка',
+        message: 'Ой-ой! Zirconium столкнулся с проблемой и экстренно завершился.',
+        reason: 'Причина ошибки:',
+        copyLog: 'Скопировать лог',
+        copied: 'Лог скопирован в буфер обмена',
+        support: 'Напишите нам — разберёмся',
+        copyEmail: 'Скопировать почту',
+        emailCopied: 'Почта скопирована',
+        writeUs: 'Написать',
+        restart: 'Перезапустить Zirconium',
+        publisher: 'Издатель',
+      },
+      en: {
+        title: 'Zirconium — error',
+        message: 'Oops! Zirconium ran into a problem and closed unexpectedly.',
+        reason: 'Error cause:',
+        copyLog: 'Copy log',
+        copied: 'Log copied to the clipboard',
+        support: "Write to us — we'll figure it out",
+        copyEmail: 'Copy email',
+        emailCopied: 'Email copied',
+        writeUs: 'Write',
+        restart: 'Restart Zirconium',
+        publisher: 'Publisher',
+      },
+      uk: {
+        title: 'Zirconium — помилка',
+        message: 'Ой-ой! Zirconium зіткнувся з проблемою й екстрено завершився.',
+        reason: 'Причина помилки:',
+        copyLog: 'Скопіювати лог',
+        copied: 'Лог скопійовано в буфер обміну',
+        support: 'Напишіть нам — розберемось',
+        copyEmail: 'Скопіювати пошту',
+        emailCopied: 'Пошту скопійовано',
+        writeUs: 'Написати',
+        restart: 'Перезапустити Zirconium',
+        publisher: 'Видавець',
+      },
+      de: {
+        title: 'Zirconium — Fehler',
+        message: 'Ups! Zirconium hatte ein Problem und wurde unerwartet beendet.',
+        reason: 'Fehlerursache:',
+        copyLog: 'Log kopieren',
+        copied: 'Log in die Zwischenablage kopiert',
+        support: 'Schreib uns — wir kümmern uns darum',
+        copyEmail: 'E-Mail kopieren',
+        emailCopied: 'E-Mail kopiert',
+        writeUs: 'Schreiben',
+        restart: 'Zirconium neu starten',
+        publisher: 'Herausgeber',
+      },
+      fr: {
+        title: 'Zirconium — erreur',
+        message: "Aïe ! Zirconium a rencontré un problème et s'est fermé de façon inattendue.",
+        reason: "Cause de l'erreur :",
+        copyLog: 'Copier le journal',
+        copied: 'Journal copié dans le presse-papiers',
+        support: 'Écrivez-nous — nous nous en occupons',
+        copyEmail: "Copier l'e-mail",
+        emailCopied: 'E-mail copié',
+        writeUs: 'Écrire',
+        restart: 'Redémarrer Zirconium',
+        publisher: 'Éditeur',
+      },
+      es: {
+        title: 'Zirconium — error',
+        message: '¡Ups! Zirconium encontró un problema y se cerró inesperadamente.',
+        reason: 'Causa del error:',
+        copyLog: 'Copiar registro',
+        copied: 'Registro copiado al portapapeles',
+        support: 'Escríbenos — lo resolvemos',
+        copyEmail: 'Copiar correo',
+        emailCopied: 'Correo copiado',
+        writeUs: 'Escribir',
+        restart: 'Reiniciar Zirconium',
+        publisher: 'Editor',
+      },
+      pt: {
+        title: 'Zirconium — erro',
+        message: 'Opa! O Zirconium encontrou um problema e fechou inesperadamente.',
+        reason: 'Causa do erro:',
+        copyLog: 'Copiar registro',
+        copied: 'Registro copiado para a área de transferência',
+        support: 'Escreva para nós — resolvemos',
+        copyEmail: 'Copiar e-mail',
+        emailCopied: 'E-mail copiado',
+        writeUs: 'Escrever',
+        restart: 'Reiniciar o Zirconium',
+        publisher: 'Editora',
+      },
+      zh: {
+        title: 'Zirconium — 错误',
+        message: '哎呀！Zirconium 遇到问题并意外退出了。',
+        reason: '错误原因：',
+        copyLog: '复制日志',
+        copied: '日志已复制到剪贴板',
+        support: '给我们写信 — 我们来解决',
+        copyEmail: '复制邮箱',
+        emailCopied: '邮箱已复制',
+        writeUs: '写信',
+        restart: '重启 Zirconium',
+        publisher: '发行者',
+      },
+      ja: {
+        title: 'Zirconium — エラー',
+        message: 'あ痛っ！Zirconium に問題が発生し、予期せず終了しました。',
+        reason: 'エラーの原因：',
+        copyLog: 'ログをコピー',
+        copied: 'ログをクリップボードにコピーしました',
+        support: 'ご連絡ください — 解決します',
+        copyEmail: 'メールをコピー',
+        emailCopied: 'メールをコピーしました',
+        writeUs: '書く',
+        restart: 'Zirconium を再起動',
+        publisher: '発行元',
+      },
+      ko: {
+        title: 'Zirconium — 오류',
+        message: '이런! Zirconium에 문제가 발생해 갑자기 종료되었습니다.',
+        reason: '오류 원인:',
+        copyLog: '로그 복사',
+        copied: '로그가 클립보드에 복사되었습니다',
+        support: '저희에게 알려주세요 — 해결해 드리겠습니다',
+        copyEmail: '이메일 복사',
+        emailCopied: '이메일이 복사되었습니다',
+        writeUs: '작성',
+        restart: 'Zirconium 재시작',
+        publisher: '게시자',
+      },
+    };
+
+    (async () => {
+      const bridge = window.zirconiumCrash;
+      let lang = 'en';
+      let info = { reason: '', logText: '', email: 'galkatt639@gmail.com' };
+      try {
+        info = await bridge.getInfo();
+      } catch {
+        /* аварийный минимум уже в HTML */
+      }
+      try {
+        const stored = localStorage.getItem('zr-lang');
+        if (stored) lang = stored;
+      } catch {
+        /* localStorage может быть недоступен */
+      }
+      const s = S[lang] || S.en;
+
+      document.documentElement.lang = lang;
+      document.title = s.title;
+      document.getElementById('title').textContent = s.title;
+      document.getElementById('message').textContent = s.message;
+      document.getElementById('reason-label').textContent = s.reason;
+      document.getElementById('reason').textContent = info.reason || 'unknown';
+      document.getElementById('email').textContent = info.email || 'galkatt639@gmail.com';
+      document.getElementById('support-sub').textContent = s.support;
+      document.getElementById('publisher-line').textContent = `${s.publisher}: triuzed`;
+      document.getElementById('copy-log').textContent = s.copyLog;
+      document.getElementById('copy-email').textContent = s.copyEmail;
+      document.getElementById('mailto').textContent = s.writeUs;
+      document.getElementById('restart').textContent = s.restart;
+
+      // Мгновенная обратная связь кнопок
+      const flash = (button, text) => {
+        const old = button.textContent;
+        button.textContent = text;
+        setTimeout(() => {
+          button.textContent = old;
+        }, 1600);
+      };
+
+      document.getElementById('copy-log').addEventListener('click', () => {
+        bridge.copyLog();
+        flash(document.getElementById('copy-log'), s.copied);
+      });
+      document.getElementById('copy-email').addEventListener('click', () => {
+        bridge.copyEmail();
+        flash(document.getElementById('copy-email'), s.emailCopied);
+      });
+      document.getElementById('mailto').addEventListener('click', () => bridge.writeUs());
+      document.getElementById('restart').addEventListener('click', () => bridge.restart());
+    })();
+  </script>
+</body>
+</html>

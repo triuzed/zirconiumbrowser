@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>VPN</title>
+  <link rel="stylesheet" href="md3.css" />
+  <script src="theme.js"></script>
+  <style>
+    /* ---- Компактный поповер VPN (~320px, в стиле расширений) ---- */
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      overflow: hidden;
+      user-select: none;
+      font: 13px/1.5 'Segoe UI', system-ui, sans-serif;
+      border-radius: 14px;
+      outline: 1px solid var(--md-outline-variant);
+      outline-offset: -1px;
+      animation: pop-in 0.14s ease;
+    }
+    @keyframes pop-in {
+      from {
+        opacity: 0;
+        transform: translateY(-6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .wrap {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 14px 12px;
+      gap: 10px;
+    }
+    .head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .head .title {
+      flex: 1;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-text-faint);
+      font-size: 11px;
+      letter-spacing: 0.3px;
+    }
+    .status-pill .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--md-text-faint);
+    }
+    .status-pill.on {
+      color: #7fce82;
+    }
+    .status-pill.on .dot {
+      background: #7fce82;
+    }
+    html[data-style='classic'] .status-pill {
+      border-radius: 6px;
+    }
+
+    /* Большая кнопка питания */
+    .power-zone {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 6px 2px;
+    }
+    .power {
+      flex: 0 0 auto;
+      width: 68px;
+      height: 68px;
+      border-radius: 9999px;
+      display: grid;
+      place-items: center;
+      border: 2px solid var(--md-outline);
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease, transform 0.12s ease;
+    }
+    .power:hover {
+      transform: scale(1.04);
+    }
+    .power:active {
+      transform: scale(0.95);
+    }
+    .power.on {
+      border-color: var(--md-primary);
+      background: var(--md-primary-container);
+      color: var(--md-primary);
+    }
+    .power.busy {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+    .power-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .power-meta .p-state {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .power-meta .p-server {
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--md-text-faint);
+      font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Сервер: выбор + пинг */
+    .block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .block .b-title {
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--md-text-faint);
+    }
+    .row {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .row input,
+    .row select {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--md-outline);
+      background: transparent;
+      color: var(--md-on-surface);
+      font: 12.5px 'Segoe UI', system-ui, sans-serif;
+      outline: none;
+      user-select: text;
+    }
+    .row input:focus,
+    .row select:focus {
+      border-color: var(--md-primary);
+    }
+    .row select {
+      background: var(--md-surface-container-highest);
+      cursor: default;
+    }
+    html[data-style='classic'] .row input,
+    html[data-style='classic'] .row select {
+      border-radius: 8px;
+    }
+    .ping {
+      flex: 0 0 auto;
+      min-width: 64px;
+      height: 34px;
+      padding: 0 10px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      border: 1px solid var(--md-outline);
+      background: transparent;
+      color: var(--md-text-faint);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ping.good {
+      color: #7fce82;
+      border-color: rgba(127, 206, 130, 0.5);
+    }
+    .ping.bad {
+      color: var(--md-error);
+      border-color: rgba(242, 184, 181, 0.4);
+    }
+    .mini-btn {
+      flex: 0 0 auto;
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      font: 600 12px 'Segoe UI', system-ui, sans-serif;
+      transition: filter 0.12s ease;
+    }
+    .mini-btn:hover {
+      filter: brightness(1.08);
+    }
+    .mini-btn.ghost {
+      background: transparent;
+      color: var(--md-primary);
+      border: 1px solid var(--md-outline);
+      font-weight: 500;
+    }
+    html[data-style='classic'] .mini-btn {
+      border-radius: 8px;
+    }
+
+    .note {
+      min-height: 15px;
+      font-size: 11.5px;
+      color: var(--md-error);
+    }
+    .note.ok {
+      color: #7fce82;
+    }
+
+    .scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Серверы списком (как в Happ): компактные строки */
+    .srv {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+    }
+    .srv:hover {
+      background: var(--md-hover);
+    }
+    .srv.selected {
+      background: var(--md-primary-container);
+      border-color: var(--md-outline-variant);
+    }
+    .srv-flag {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 9999px;
+      background: var(--md-surface-container-highest);
+      font-size: 9.5px;
+      font-weight: 700;
+    }
+    .srv-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .srv-name {
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .srv-meta {
+      font-size: 10px;
+      color: var(--md-text-faint);
+      font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .srv-ping {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--md-text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+    .srv-ping.good {
+      color: #7fce82;
+    }
+    .srv-ping.bad {
+      color: var(--md-error);
+    }
+    .empty {
+      padding: 14px 6px;
+      font-size: 12px;
+      color: var(--md-text-faint);
+      text-align: center;
+    }
+
+    /* Свой прокси (сворачиваемый) */
+    details.manual {
+      border: 1px dashed var(--md-outline);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    details.manual summary {
+      font-size: 12px;
+      color: var(--md-on-surface-variant);
+      cursor: default;
+      outline: none;
+    }
+    details.manual summary:hover {
+      color: var(--md-on-surface);
+    }
+    details.manual .row {
+      margin-top: 8px;
+    }
+    .hint {
+      font-size: 10.5px;
+      color: var(--md-text-faint);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Шапка: заголовок + индикатор состояния -->
+    <div class="head">
+      <span class="title" id="title">VPN / прокси</span>
+      <span class="status-pill" id="status-pill"><span class="dot"></span><span id="status-text">—</span></span>
+    </div>
+
+    <!-- Большая кнопка питания + статус -->
+    <div class="power-zone">
+      <button class="power" id="power" type="button" title="">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v9"/><path d="M18.4 6.6a9 9 0 1 1-12.8 0"/></svg>
+      </button>
+      <div class="power-meta">
+        <div class="p-state" id="p-state">—</div>
+        <div class="p-server" id="p-server"></div>
+      </div>
+    </div>
+
+    <!-- Серверы подписки -->
+    <div class="block">
+      <span class="b-title" id="servers-title">Серверы</span>
+      <div class="scroll" id="servers"></div>
+    </div>
+
+    <!-- Ссылка-подписка -->
+    <div class="block">
+      <span class="b-title" id="sub-title">Подписка</span>
+      <div class="row">
+        <input id="sub-url" type="text" spellcheck="false" placeholder="https://… / vless://… / socks5://…" />
+        <button class="mini-btn" id="sub-load" type="button">Загрузить</button>
+      </div>
+      <div class="note" id="sub-note"></div>
+    </div>
+
+    <!-- Свой прокси (https:// / http:// / socks5:// + логин:пароль) -->
+    <details class="manual">
+      <summary id="manual-title">Свой прокси</summary>
+      <div class="row">
+        <select id="manual-scheme" style="flex: 0 0 86px">
+          <option value="https">https://</option>
+          <option value="http">http://</option>
+          <option value="socks5">socks5://</option>
+        </select>
+        <input id="manual-host" type="text" spellcheck="false" placeholder="host:port" />
+      </div>
+      <div class="row">
+        <input id="manual-auth" type="text" spellcheck="false" placeholder="login:password (необязательно)" />
+        <button class="mini-btn ghost" id="manual-connect" type="button">Подключить</button>
+      </div>
+      <p class="hint" id="manual-hint" style="margin: 6px 0 0">Авторизация передаётся через app.on('login')</p>
+    </details>
+  </div>
+
+  <script>
+    const zr = window.zirconium;
+    let locale = { lang: 'en', dict: {} };
+    let state = null; // пакет zr:vpn-state
+    let selectedId = null;
+
+    const $ = (id) => document.getElementById(id);
+    const t = (key, params) => {
+      const parts = key.split('.');
+      let node = locale.dict;
+      for (const p of parts) node = node && node[p];
+      let text = typeof node === 'string' ? node : key;
+      if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+      return text;
+    };
+
+    const SCHEME_BADGE = { vless: 'VL', vmess: 'VM', trojan: 'TR', socks5: 'S5', http: 'HX', https: 'HS' };
+
+    function applyStaticTexts() {
+      document.documentElement.lang = locale.lang || 'en';
+      $('title').textContent = t('vpn.title');
+      $('servers-title').textContent = t('vpn.servers');
+      $('sub-title').textContent = t('vpn.subscriptionUrl');
+      $('sub-load').textContent = t('vpn.load');
+      $('manual-title').textContent = t('vpn.manualProxy');
+      $('manual-connect').textContent = t('vpn.manualConnect');
+      $('manual-hint').textContent = t('vpn.manualHint');
+    }
+
+    function render() {
+      if (!state) return;
+      const connected = !!state.connected;
+      const connecting = !!state.connecting;
+
+      const pill = $('status-pill');
+      pill.classList.toggle('on', connected);
+      $('status-text').textContent = connecting
+        ? t('vpn.connecting')
+        : connected
+          ? t('vpn.connected')
+          : t('vpn.disconnected');
+
+      const power = $('power');
+      power.classList.toggle('on', connected);
+      power.classList.toggle('busy', connecting);
+      power.title = connected ? t('vpn.disconnect') : t('vpn.connect');
+      $('p-state').textContent = connecting
+        ? t('vpn.connecting')
+        : connected
+          ? t('vpn.connected')
+          : t('vpn.disconnected');
+      $('p-server').textContent =
+        connected && state.server
+          ? `${state.server.name} · ${state.server.scheme}://${state.server.host}:${state.server.port}`
+          : state.error === 'core-missing'
+            ? t('vpn.coreMissing')
+            : '';
+
+      // Подписка (не перетираем ввод пользователя)
+      const subInput = $('sub-url');
+      if (document.activeElement !== subInput && state.subscriptionUrl && subInput.value !== state.subscriptionUrl) {
+        subInput.value = state.subscriptionUrl;
+      }
+
+      // Список серверов
+      const box = $('servers');
+      box.textContent = '';
+      if (!state.servers.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.textContent = t('vpn.noServers');
+        box.appendChild(empty);
+      } else {
+        if (!selectedId || !state.servers.some((s) => s.id === selectedId)) {
+          const remembered = state.servers.find(
+            (s) => state.server && s.scheme === state.server.scheme && s.host === state.server.host && s.port === state.server.port
+          );
+          selectedId = remembered ? remembered.id : state.servers[0].id;
+        }
+        for (const srv of state.servers) {
+          const row = document.createElement('div');
+          row.className = 'srv' + (srv.id === selectedId ? ' selected' : '');
+
+          const flag = document.createElement('span');
+          flag.className = 'srv-flag';
+          flag.textContent = SCHEME_BADGE[srv.scheme] || '··';
+
+          const main = document.createElement('div');
+          main.className = 'srv-main';
+          const name = document.createElement('div');
+          name.className = 'srv-name';
+          name.textContent = srv.name;
+          const meta = document.createElement('div');
+          meta.className = 'srv-meta';
+          meta.textContent = `${srv.scheme}://${srv.host}:${srv.port}`;
+          main.append(name, meta);
+
+          const ping = document.createElement('span');
+          ping.className = 'srv-ping';
+          ping.dataset.serverId = srv.id;
+          ping.textContent = '—';
+
+          row.append(flag, main, ping);
+          row.addEventListener('click', async () => {
+            selectedId = srv.id;
+            render();
+            const res = await zr.vpnPing(srv.id);
+            const el = box.querySelector(`[data-server-id="${srv.id}"]`);
+            if (el) {
+              if (res && res.ok) {
+                el.textContent = res.ping + ' ' + t('vpn.ms');
+                el.className = 'srv-ping ' + (res.ping < 300 ? 'good' : 'bad');
+              } else {
+                el.textContent = '×';
+                el.className = 'srv-ping bad';
+              }
+            }
+          });
+          box.appendChild(row);
+        }
+      }
+    }
+
+    (async () => {
+      // Начальное состояние + локаль берём из menu-state (общий канал).
+      try {
+        const data = await zr.menuState();
+        if (data) {
+          if (data.locale) locale = data.locale;
+          state = {
+            connected: false,
+            connecting: false,
+            server: null,
+            subscriptionUrl: (data.settings && data.settings.vpnSubscriptionUrl) || '',
+            servers: [],
+            error: '',
+            ...(data.vpn || {}),
+          };
+        }
+      } catch {
+        /* останемся на дефолтах */
+      }
+      applyStaticTexts();
+      render();
+
+      // Живые обновления от main (пока поповер открыт).
+      zr.onVpnState((payload) => {
+        state = Object.assign({}, state, payload);
+        render();
+      });
+
+      // Кнопка питания: подключение выбранного сервера / отключение.
+      $('power').addEventListener('click', async () => {
+        if (state && state.connected) {
+          await zr.vpnDisconnect();
+        } else if (state && state.servers.length) {
+          const id = selectedId || state.servers[0].id;
+          await zr.vpnConnect(id);
+        }
+      });
+
+      // Загрузка подписки / прямой ссылки.
+      $('sub-load').addEventListener('click', async () => {
+        const url = $('sub-url').value.trim();
+        if (!url) return;
+        $('sub-load').disabled = true;
+        const res = await zr.vpnLoad(url);
+        $('sub-load').disabled = false;
+        const note = $('sub-note');
+        if (res && res.ok) {
+          note.className = 'note ok';
+          note.textContent = t('vpn.loaded', { count: res.count });
+          selectedId = null;
+        } else {
+          note.className = 'note';
+          note.textContent =
+            res && res.error === 'core-missing'
+              ? t('vpn.coreMissing')
+              : `${t('vpn.subscriptionError')}${res && res.error ? ': ' + res.error : ''}`;
+        }
+        setTimeout(() => {
+          note.textContent = '';
+        }, 6000);
+      });
+      $('sub-url').addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') $('sub-load').click();
+      });
+
+      // Свой прокси: https:// / http:// / socks5:// host:port [login:pass]
+      $('manual-connect').addEventListener('click', async () => {
+        const raw = $('manual-host').value.trim().replace(/^https?:\/\/|^socks5:\/\//i, '');
+        const m = /^([a-z0-9.-]+)(?::(\d+))?$/i.exec(raw);
+        if (!m) {
+          $('sub-note').className = 'note';
+          $('sub-note').textContent = t('vpn.manualInvalid');
+          return;
+        }
+        const authRaw = $('manual-auth').value.trim();
+        const sep = authRaw.indexOf(':');
+        const user = sep > -1 ? authRaw.slice(0, sep) : authRaw;
+        const pass = sep > -1 ? authRaw.slice(sep + 1) : '';
+        const res = await zr.vpnConnectManual({
+          scheme: $('manual-scheme').value,
+          host: m[1],
+          port: m[2] ? Number(m[2]) : 443,
+          user: authRaw ? user : null,
+          pass: authRaw ? pass : null,
+        });
+        const note = $('sub-note');
+        if (res && res.ok) {
+          note.className = 'note ok';
+          note.textContent = t('vpn.connected');
+          selectedId = null;
+        } else {
+          note.className = 'note';
+          note.textContent = t('vpn.subscriptionError') + (res && res.error ? ': ' + res.error : '');
+        }
+        setTimeout(() => {
+          note.textContent = '';
+        }, 6000);
+      });
+
+      // Escape закрывает поповер.
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') zr.closePopup();
+      });
+    })();
+  </script>
+</body>
+</html>
