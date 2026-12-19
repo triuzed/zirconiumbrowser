@@ -97,7 +97,7 @@ function layout(winId) {
   if (!current || !record || !record.win) return;
   const size = record.win.getContentSize();
   try {
-    current.place(current.view, record, size);
+    current.place(current.view, record, size, current.preferred || null);
   } catch {
     /* окно могло закрыться */
   }
@@ -126,37 +126,85 @@ function placeUnderHeader(view, record, [w, h], { anchorX, width, height, align 
  *   url     страница попапа (zr://ui/…)
  *   place   функция раскладки (см. placeUnderHeader)
  *   backgroundColor цвет подложки (тема)
- *   radius  скругление WebContentsView
+ *   radius  скругление WebContentsView (null = из настроек дизайна;
+ *           0 — строго прямоугольное окно, как у popup'ов расширений)
+ *   session сессия вида (для popup'ов расширений — та, где они
+ *           загружены: chrome-extension:// работает только в ней)
+ *   enablePreferredSize подгонять размер под контент
+ *           (webPreferences.enablePreferredSizeMode + preferred-size-changed)
  *   onLoaded(viewWebContents) — после загрузки (фокус и т.п.)
  */
-function openPopup(winId, { key, url, place, backgroundColor = null, radius = 14, onLoaded }) {
+function openPopup(winId, { key, url, place, backgroundColor = null, radius = null, onLoaded, session = null, enablePreferredSize = false }) {
   close(winId);
   const record = wm.getRecord(winId);
   if (!record || !record.win) return false;
 
-  const view = new WebContentsView({
-    webPreferences: {
-      preload: path.join(__dirname, '..', '..', 'preload.js'),
-      contextIsolation: true,
-      webSecurity: false,
-    },
-  });
+  const webPreferences = {
+    preload: path.join(__dirname, '..', '..', 'preload.js'),
+    contextIsolation: true,
+    webSecurity: false,
+  };
+  // Сессия вида: у popup'ов расширений обязана быть та партиция, в
+  // которую расширения загружены, иначе chrome-extension:// даёт
+  // ERR_BLOCKED_BY_CLIENT и popup мгновенно закрывается.
+  if (session) webPreferences.session = session;
+  // Расширения сами знают размер своего popup'а: включает событие
+  // preferred-size-changed с габаритами контента.
+  if (enablePreferredSize) webPreferences.enablePreferredSizeMode = true;
+
+  const view = new WebContentsView({ webPreferences });
+  // Electron 45: цвет фона вида до первой отрисовки ставится ТОЛЬКО методом
+  // view.setBackgroundColor() — webPreferences.backgroundColor игнорируется,
+  // а webContents.setBackgroundColor удалён (без этого попап/меню/настройки
+  // вспыхивали белым в тёмной теме).
   try {
-    view.webContents.setBackgroundColor(backgroundColor || panelColor());
+    view.setBackgroundColor(backgroundColor || panelColor());
   } catch {
     /* цвет не критичен */
   }
   try {
-    if (typeof view.setBorderRadius === 'function') view.setBorderRadius(radius);
+    const r = Number.isFinite(radius) ? radius : panelRadius();
+    if (typeof view.setBorderRadius === 'function') view.setBorderRadius(r);
   } catch {
     /* старые Electron без setBorderRadius — просто без скругления */
   }
 
   record.win.contentView.addChildView(view); // последним — поверх страницы
-  open.set(winId, { key, view, place });
+  // Popup расширения: до первого осмысленного кадра вид скрыт. Первый
+  // paint документа chrome-extension:// бывает белым (до применения CSS),
+  // и без этого popup вспыхивал белым прямоугольником на ~4 кадра.
+  let revealed = false;
+  const reveal = () => {
+    if (revealed) return;
+    revealed = true;
+    const cur = open.get(winId);
+    if (!cur || cur.view !== view) return;
+    try {
+      view.setVisible(true);
+    } catch {
+      /* окно могло закрыться */
+    }
+    // Фокус ставится ТОЛЬКО после показа: фокус у скрытого вида не
+    // срабатывает, и тогда popup не закрывался бы по клику мимо (blur).
+    try {
+      view.webContents.focus();
+    } catch {
+      /* окно могло закрыться */
+    }
+  };
+  if (enablePreferredSize) {
+    try {
+      view.setVisible(false);
+    } catch {
+      /* старые Electron */
+    }
+    setTimeout(reveal, 450); // страховка: страница расширения не отдаёт размер
+  }
+  const current = { key, view, place, preferred: null, reveal };
+  open.set(winId, current);
 
   const size = record.win.getContentSize();
-  place(view, record, size);
+  place(view, record, size, null);
 
   // Клик мимо попапа уводит фокус — закрываем (кроме возврата фокуса).
   view.webContents.on('blur', () => {
@@ -172,9 +220,27 @@ function openPopup(winId, { key, url, place, backgroundColor = null, radius = 14
     const cur = open.get(winId);
     if (cur && cur.view === view) {
       if (onLoaded) onLoaded(view.webContents);
-      view.webContents.focus();
+      // reveal() показывает вид (если был скрыт) и переводит фокус;
+      // для обычных поповеров это тоже штатный момент фокусировки.
+      reveal();
     }
   });
+
+  // Размер под контент (расширения сами знают размер своего popup'а).
+  if (enablePreferredSize) {
+    try {
+      view.webContents.on('preferred-size-changed', (_e, pref) => {
+        const cur = open.get(winId);
+        if (!cur || cur.view !== view) return;
+        cur.preferred = pref && pref.width ? { width: pref.width, height: pref.height } : null;
+        // первый реальный размер ⇒ документ отрисовал свой макет — показываем
+        if (cur.preferred && pref.width >= 40 && pref.height >= 40) reveal();
+        layout(winId);
+      });
+    } catch {
+      /* старые Electron без preferred-size-changed — фиксированный размер */
+    }
+  }
 
   view.webContents.loadURL(url).catch((err) => {
     console.warn(`[zirconium] popup (${key}): ${err.message}`);
@@ -226,6 +292,17 @@ function panelColor() {
   }
 }
 
+/** Скругление поповеров из настроек дизайна (0 = прямоугольные). */
+function panelRadius() {
+  try {
+    const s = require('./settings').get();
+    const r = Number(s.radius);
+    return Number.isFinite(r) ? Math.min(24, Math.max(0, Math.round(r))) : 16;
+  } catch {
+    return 16;
+  }
+}
+
 function init() {
   // Окно изменило размер — попап следует за шапкой.
   wm.on('relayout', ({ winId }) => {
@@ -252,4 +329,5 @@ module.exports = {
   broadcast,
   placeUnderHeader,
   panelColor,
+  panelRadius,
 };

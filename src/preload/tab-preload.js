@@ -335,6 +335,17 @@ contextBridge.exposeInMainWorld('zirconium', {
     return () => ipcRenderer.off('zr:widgets', listener);
   },
 
+  // ---- RSS-новости стартовой страницы (zirconium://newtab) ----
+  rssGet: () => ipcRenderer.invoke('zr:rss-get'),
+  rssRefresh: () => ipcRenderer.invoke('zr:rss-refresh'),
+  rssFeedAdd: (query) => ipcRenderer.invoke('zr:rss-feed-add', { query }),
+  rssFeedRemove: (id) => ipcRenderer.invoke('zr:rss-feed-remove', { id }),
+  onRss: (callback) => {
+    const listener = (_e, payload) => callback(payload);
+    ipcRenderer.on('zr:rss', listener);
+    return () => ipcRenderer.off('zr:rss', listener);
+  },
+
   // ---- История посещений (zirconium://history) ----
   historyList: (filter) => ipcRenderer.invoke('zr:history-list', { filter }),
   historyClear: () => ipcRenderer.invoke('zr:history-clear'),

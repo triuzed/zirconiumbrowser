@@ -41,6 +41,16 @@ export function initNavbar() {
     window.zirconium.toggleBookmark(tab.url, tab.title, tab.favicon);
   });
 
+  // Клик по пилюле адресной строки (не по самому полю) — фокус в ввод,
+  // как в больших браузерах. Пилюля целиком no-drag (style.css), поэтому
+  // клик по ней никогда не таскает окно.
+  document.getElementById('address-wrap').addEventListener('mousedown', (event) => {
+    if (event.target !== address && !event.target.closest('button')) {
+      event.preventDefault(); // не снимаем фокус с поля ради клика по подложке
+      address.focus();
+    }
+  });
+
   address.addEventListener('focus', () => {
     editing = true;
     address.select();

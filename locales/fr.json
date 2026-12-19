@@ -145,7 +145,7 @@
     "themeBlue": "Bleu",
     "accent": "Couleur d'accent",
     "radius": "Arrondi des angles",
-    "glass": "Reflet vitré de l'en-tête",
+    "glass": "Reflet de la barre",
     "preview": "Ainsi s'afficheront les boutons",
     "style": "Style de l'interface",
     "styleMd3": "Material Design 3 Expressive",
@@ -165,7 +165,24 @@
     "palettePurple": "Violet",
     "paletteAmber": "Ambre",
     "shapes": "Formes animées Material 3 Expressive",
-    "shapesHint": "Forme changeante sur la page d'accueil et contenants d'icônes"
+    "shapesHint": "Forme changeante sur la page d'accueil et contenants d'icônes",
+    "design": "Design",
+    "designHint": "Arrondi, reflet, échelle, animations et police — appliqués instantanément",
+    "radiusHint": "0 — angles parfaitement droits",
+    "radiusNone": "Angles droits",
+    "glassHint": "Reflet sur la barre d’outils du navigateur",
+    "scale": "Échelle des pages",
+    "scaleHint": "Taille des paramètres, historique et page d’accueil",
+    "animations": "Animations de l’interface",
+    "animationsHint": "Transitions et formes ; désactivez pour un look strict",
+    "fontHint": "Police des pages internes et panneaux",
+    "fontDefault": "Par défaut (Segoe UI)",
+    "fontSystem": "Système",
+    "fontArial": "Arial",
+    "fontVerdana": "Verdana",
+    "fontGeorgia": "Georgia",
+    "fontTimes": "Times New Roman",
+    "fontMono": "Monospace"
   },
   "startpage": {
     "title": "Page de démarrage",
@@ -187,7 +204,9 @@
     "widgetTopSites": "Widget sites favoris",
     "widgetTopSitesHint": "Sites les plus visités de l’historique",
     "widgetTasks": "Widget tâches",
-    "widgetTasksHint": "Une liste de tâches simple"
+    "widgetTasksHint": "Une liste de tâches simple",
+    "widgetRss": "Widget d’actualités RSS",
+    "widgetRssHint": "Titres frais de vos flux ; les flux s’ajoutent dans le widget"
   },
   "panel": {
     "title": "Constructeur de panneau",
@@ -370,7 +389,20 @@
     "feelsLike": "Ressenti",
     "wind": "Vent",
     "windUnit": "km/h",
-    "visits": "{count} fois"
+    "visits": "{count} fois",
+    "rss": "Actualités RSS",
+    "rssNoFeeds": "Ajoutez votre premier flux — bouton ≡ dans l’en-tête du widget",
+    "rssEmpty": "Pas encore d’actualités — rafraîchissement automatique",
+    "rssHint": "Collez l’adresse du flux ou du site",
+    "rssAddPlaceholder": "Adresse du flux ou du site",
+    "rssAdd": "Ajouter le flux",
+    "rssRefresh": "Actualiser les actualités",
+    "rssFeeds": "Gérer les flux",
+    "rssAdded": "Flux ajouté",
+    "rssExists": "Ce flux est déjà ajouté",
+    "rssLimit": "Trop de flux (max 20)",
+    "rssNotFound": "Aucun flux trouvé à cette adresse",
+    "rssJustNow": "à l’instant"
   },
   "weather": {
     "clear": "Dégagé",

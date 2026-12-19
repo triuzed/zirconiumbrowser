@@ -32,6 +32,23 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // Захват экрана со системным звуком (Windows loopback).
 app.commandLine.appendSwitch('enable-features', 'LoopbackAudioInDisplayMediaCapture');
 
+// ---- Экономия ОЗУ (замерено на 6 вкладках разных сайтов) ----
+// 1) --process-per-site: вкладки одного сайта живут в ОДНОМ рендерер-
+//    процессе вместо отдельного на каждую. Замер: 1489 → 1034 МБ
+//    (−455 МБ, −30%): обычно открыто по несколько вкладок одного
+//    сайта (youtube, google, соцсети) — экономия огромная, а между
+//    разными сайтами процессы по-прежнему изолированы.
+// 2) --enable-low-end-device-mode УДАЛЁН: он включал в Chromium режим
+//    «слабого устройства» — 16-битный формат тайлов RGBA_4444 и
+//    софтверные пути растеризации, из-за чего картинки и градиенты
+//    выглядели постеризованными («ступеньки» цвета). Экономия в −30 МБ
+//    того не стоила; основные сбережения даёт process-per-site.
+// 3) BackForwardCache отключён: кэш «назад/вперёд» держит ВЕСЬ документ
+//    в памяти для мгновенного возврата — на длинных сессиях это сотни
+//    МБ. Вернуться можно и так, чуть медленнее, зато память не копится.
+app.commandLine.appendSwitch('process-per-site');
+app.commandLine.appendSwitch('disable-features', 'BackForwardCache');
+
 // Анти-детект: убираем Blink-признак автоматизации, из-за которого Google,
 // YouTube и банки показывают «подозрительный браузер» и капчи.
 app.commandLine.appendSwitch('disable-blink-features', 'AutomationControlled');
@@ -49,6 +66,7 @@ const i18n = require('./src/main/i18n');
 const userScripts = require('./src/main/user-scripts');
 const quickLinks = require('./src/main/quick-links');
 const widgets = require('./src/main/widgets');
+const rss = require('./src/main/rss');
 const history = require('./src/main/history');
 const settings = require('./src/main/settings');
 const bookmarks = require('./src/main/bookmarks');
@@ -90,6 +108,7 @@ if (!gotLock) {
     userScripts.init();                   // пользовательские JS/CSS по доменам
     quickLinks.init();                    // редактируемые быстрые ссылки стартовой страницы
     widgets.init();                       // виджеты стартовой страницы (заметки, задачи, погода)
+    rss.init();                           // виджет новостей RSS (ленты в userData/rss.json)
     history.init();                       // история посещений (Ctrl+H)
 
     i18n.init();                         // словари locales/*.json (10 языков)

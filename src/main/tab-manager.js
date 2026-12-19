@@ -90,14 +90,19 @@ function makeView(tab) {
     contextIsolation: true,
     plugins: true, // встроенный просмотр PDF
     spellcheck: false, // подчёркивания системной проверки только мешают
-    backgroundColor: pageColor(), // без белой вспышки до отрисовки страницы
   };
   if (record && record.partition) webPreferences.partition = record.partition; // Инкогнито
   else webPreferences.partition = MAIN_PARTITION; // постоянная сессия
 
   const view = new WebContentsView({ webPreferences });
+  // Цвет фона страницы до первой отрисовки — под текущую тему и стиль.
+  // Без него новый WebContentsView стартует БЕЛЫМ, и при открытии
+  // настроек/расширений в тёмной теме видно белое мерцание.
+  // Electron 45: работает только view.setBackgroundColor (параметр
+  // webPreferences.backgroundColor видами игнорируется, а
+  // webContents.setBackgroundColor удалён).
   try {
-    view.webContents.setBackgroundColor(pageColor()); // дублируем: надёжнее опции
+    view.setBackgroundColor(pageColor());
   } catch {
     /* цвет не критичен */
   }
@@ -127,9 +132,16 @@ function createTab(url, { windowId, activate = true } = {}) {
 
   tab.view = makeView(tab);
   const target = typeof url === 'string' && url.trim() ? url.trim() : homePageFor(windowId);
+  // Служебные страницы (zirconium://, zr://) не показываем до первой
+  // отрисовки (dom-ready): пустой документ рендерера белый, и при
+  // открытии настроек/новой вкладки он успевал мелькнуть. Держим вид
+  // скрытым — вместо него виден фон окна в цвете темы (paint-holding,
+  // как в больших браузерах).
+  tab.hideUntilPaint = /^(zirconium|zr):/i.test(target);
 
   record.win.contentView.addChildView(tab.view);
   popupLayer.refloat(record.id); // слой попапов остаётся поверх вкладки
+  notifications.refloat(record.id); // и тост тоже (он живёт дольше, чем раньше)
   tab.view.setVisible(false);
   attachHandlers(tab);
   ce.onTabCreated(tab.view.webContents, record.win); // chrome.tabs узнаёт о вкладке
@@ -250,10 +262,13 @@ function wakeTab(id) {
   tab.view = makeView(tab);
   record.win.contentView.addChildView(tab.view);
   popupLayer.refloat(record.id); // слой попапов остаётся поверх вкладки
+  notifications.refloat(record.id); // тост не должен перекрываться пробуждённой вкладкой
   attachHandlers(tab);
   const target = tab.url && tab.url !== 'zirconium://crash/' ? tab.url : homePageFor(tab.windowId);
   tab.sleeping = false;
   tab.loading = true;
+  // пробуждение тоже может открыть служебную страницу — без белого окна
+  tab.hideUntilPaint = /^(zirconium|zr):/i.test(target);
   tab.view.webContents
     .loadURL(target)
     .catch((err) => console.warn(`[zirconium] пробуждение #${id}: ${err.message}`));
@@ -295,8 +310,10 @@ function activateTab(id) {
   tab.lastActive = Date.now();
   if (tab.view) {
     tab.view.setBounds(wm.getPageBounds(tab.windowId));
-    tab.view.setVisible(true);
-    tab.view.webContents.focus();
+    if (!tab.hideUntilPaint) tab.view.setVisible(true);
+    // иначе вид останется скрытым до dom-ready (фокус не переводим —
+    // пустой документ белым не мигнёт вообще)
+    if (!tab.hideUntilPaint) tab.view.webContents.focus();
     ce.onTabActivated(tab.view.webContents); // chrome.tabs.onActivated
   }
   emitState(tab.windowId);
@@ -388,6 +405,20 @@ function isIncognitoTab(tab) {
   return !!(record && record.isIncognito);
 }
 
+/** Показ служебной вкладки после первой отрисовки (paint-holding). */
+function revealTab(tab) {
+  if (!tab || !tab.hideUntilPaint || !tab.view) return;
+  tab.hideUntilPaint = false;
+  if (activeIds.get(tab.windowId) === tab.id) {
+    try {
+      tab.view.setVisible(true);
+      tab.view.webContents.focus();
+    } catch {
+      /* вкладка закрылась */
+    }
+  }
+}
+
 function attachHandlers(tab) {
   const wc = tab.view.webContents;
 
@@ -437,15 +468,34 @@ function attachHandlers(tab) {
     passwords.sendAutofill(wc);
   });
 
+  // Показ служебной вкладки — когда страница УЖЕ отрисована:
+  // ready-to-show срабатывает после первого кадра (именно его ждёт
+  // Electron, чтобы показать окно «без визуальной вспышки»). Пока вид
+  // скрыт, пользователь видит фон окна в цвете темы, а не пустой белый
+  // документ рендерера. Страховочный таймер — на случай, когда событие
+  // не приходит.
+  const revealTimer = setTimeout(() => revealTab(tab), 700);
+  wc.once('ready-to-show', () => {
+    clearTimeout(revealTimer);
+    revealTab(tab);
+  });
+
   // Полноэкранное видео на странице (Element.requestFullscreen):
   // шапка браузера уходит, страница занимает всё окно (как в больших
-  // браузерах); выход — Esc, его обрабатывает сам Chromium.
+  // браузерах). Выход — Esc: сам Chromium внутри WebContentsView
+  // element-fullscreen по Esc НЕ закрывает, поэтому Esc ловим явно
+  // в before-input-event ниже (флаг inHtmlFullscreen).
+  let inHtmlFullscreen = false;
   wc.on('enter-html-full-screen', () => {
+    inHtmlFullscreen = true;
     wm.setHtmlFullscreen(tab.windowId, true);
     popupLayer.close(tab.windowId); // поповеры не висят над видео
     notifications.notifyHtmlFullscreen(tab.windowId); // фирменный тост с подсказкой
   });
-  wc.on('leave-html-full-screen', () => wm.setHtmlFullscreen(tab.windowId, false));
+  wc.on('leave-html-full-screen', () => {
+    inHtmlFullscreen = false;
+    wm.setHtmlFullscreen(tab.windowId, false);
+  });
 
   // Свобода: самоподписанные сертификаты не блокируем.
   wc.on('certificate-error', (event, _url, _error, _certificate, callback) => {
@@ -473,7 +523,14 @@ function attachHandlers(tab) {
     const mod = input.control || input.meta;
     const openInWindow = (url) => createTab(url, { windowId: tab.windowId });
 
-    if (mod && input.shift && key === 'b') {
+    if (key === 'escape' && inHtmlFullscreen) {
+      // Esc в полноэкранном видео — выход из element-fullscreen.
+      // Chromium в WebContentsView сам это не делает (нет системного
+      // оверлея «нажмите Esc»), поэтому выходим программно: document
+      // .exitFullscreen() на верхнем уровне закрывает и фреймы.
+      event.preventDefault();
+      wc.executeJavaScript('document.exitFullscreen().catch(() => {})', false).catch(() => {});
+    } else if (mod && input.shift && key === 'b') {
       event.preventDefault();
       settings.patch({ showBookmarksBar: !settings.get().showBookmarksBar }); // Ctrl+Shift+B
     } else if (mod && input.shift && key === 'n') {
@@ -808,7 +865,7 @@ function init() {
     for (const tab of tabs.values()) {
       if (!tab.view || tab.sleeping) continue;
       try {
-        tab.view.webContents.setBackgroundColor(color);
+        tab.view.setBackgroundColor(color);
       } catch {
         /* вкладка закрывается */
       }

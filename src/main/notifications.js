@@ -3,10 +3,15 @@
 /**
  * Notifications — уведомления Zirconium в фирменном MD3-стиле.
  *
- * Каждое уведомление — отдельный WebContentsView (zr://ui/toast.html),
- * который добавляется в contentView окна ПОСЛЕДНИМ и потому рисуется
- * поверх всего: и поверх активной страницы, и поверх шапки, и даже
- * поверх видео в полноэкранном режиме (HTML fullscreen).
+ * ОДИН WebContentsView на окно (zr://ui/toast.html), который добавляется
+ * в contentView окна ПОСЛЕДНИМ и потому рисуется поверх всего: и поверх
+ * активной страницы, и поверх шапки, и даже поверх видео в полноэкранном
+ * режиме (HTML fullscreen).
+ *
+ * RAM: вид создаётся один раз и переиспользуется (прячется/показывается),
+ * а не создаётся на каждое уведомление — раньше каждый тост поднимал
+ * собственный рендерер-процесс (~50–100 МБ ОЗУ на время показа).
+ * Новое уведомление заменяет содержимое текущего тоста (как в Chrome).
  *
  * События, о которых сообщаем:
  *   - полноэкранный режим окна (F11) — «Полноэкранный режим», подсказка F11;
@@ -16,28 +21,22 @@
  *
  * Тосты НЕ забирают фокус ввода (не вызываем focus()) — клавиатура
  * остаётся у страницы; клик по тосту закрывает его раньше времени.
- * Несколько уведомлений в окне складываются стопкой сверху вниз.
  */
 
 const path = require('path');
 const { WebContentsView } = require('electron');
 const wm = require('./window-manager');
 const i18n = require('./i18n');
+const popupLayer = require('./popup-layer');
 
 const TOAST_W = 380;
 const TOAST_H = 64;
-const GAP = 10;
 const MARGIN_TOP = 12;
 const MARGIN_TOP_FULLSCREEN = 18;
 const AUTO_CLOSE_MS = 4600;
-const MAX_PER_WINDOW = 3;
 
-// winId -> [ { view, timer } ]
-const stacks = new Map();
-
-// webContents.id -> данные тоста (pull-API для страницы: на случай, если
-// push-событие zr:toast-data ушло раньше подписки в renderer)
-const pendingData = new Map();
+// winId -> { view, timer, data, ready, visible }
+const slots = new Map();
 
 function lang() {
   return i18n.payload().lang;
@@ -47,25 +46,106 @@ function tr(key, params) {
   return i18n.t(lang(), key, params);
 }
 
+/** Слот тоста окна: вид создаётся один раз и живёт до закрытия окна. */
+function ensureSlot(winId) {
+  const record = wm.getRecord(winId);
+  if (!record || !record.win || record.win.isDestroyed()) return null;
+  let slot = slots.get(winId);
+  if (slot && (!slot.view || slot.view.webContents.isDestroyed())) {
+    destroyView(winId);
+    slot = null;
+  }
+  if (slot) return slot;
+
+  const view = new WebContentsView({
+    webPreferences: {
+      preload: path.join(__dirname, '..', '..', 'preload.js'),
+      contextIsolation: true,
+      webSecurity: false,
+    },
+  });
+  // Тост прозрачен: скругление делает сам вид.
+  // Electron 45: прозрачный фон ставится методом view.setBackgroundColor
+  // (webContents.setBackgroundColor удалён — старый код молча падал,
+  // и тост вспыхивал белым прямоугольником).
+  try {
+    view.setBackgroundColor('#00000000');
+  } catch {
+    /* прозрачность не критична */
+  }
+  try {
+    // Скругление тоста — из дизайн-настроек (ползунок «Скругление»);
+    // 0 = строго прямоугольный тост, как popup'ы расширений.
+    const r = Math.max(8, popupLayer.panelRadius());
+    if (typeof view.setBorderRadius === 'function') view.setBorderRadius(r);
+  } catch {
+    /* старые Electron без setBorderRadius */
+  }
+
+  const item = { view, timer: null, data: null, ready: false, visible: false };
+  slots.set(winId, item);
+
+  record.win.contentView.addChildView(view); // последним = поверх всего
+  view.setVisible(false);
+
+  // Данные уезжают на страницу сразу после загрузки; пока страница не
+  // готова — храним в слоте (pull-API toast.html подхватит их сам).
+  view.webContents.once('did-finish-load', () => {
+    item.ready = true;
+    if (item.data) send(winId);
+  });
+  view.webContents.on('render-process-gone', () => {
+    // вид умер — пересоздадим лениво при следующем уведомлении
+    destroyView(winId);
+  });
+  view.webContents
+    .loadURL('zr://ui/toast.html')
+    .catch(() => {
+      console.warn('[zirconium] toast: страница тоста не загрузилась');
+    });
+  return item;
+}
+
+/** Отправить содержимое текущего тоста в страницу вида. */
+function send(winId) {
+  const item = slots.get(winId);
+  if (!item || !item.data) return;
+  try {
+    item.view.webContents.send('zr:toast-data', item.data);
+  } catch {
+    /* тост уже закрылся */
+  }
+}
+
 /** Свернуть тост при клике — страница toast.html шлёт zr:toast-close. */
 function closeBySender(sender) {
   if (!sender) return;
-  for (const [winId, list] of stacks.entries()) {
-    for (let i = 0; i < list.length; i++) {
-      if (list[i].view.webContents === sender) {
-        destroyToast(winId, i);
-        return;
-      }
+  for (const [winId, item] of slots.entries()) {
+    if (item.view && item.view.webContents === sender) {
+      hide(winId);
+      return;
     }
   }
 }
 
-function destroyToast(winId, index) {
-  const list = stacks.get(winId);
-  if (!list) return;
-  const item = list[index];
+function hide(winId) {
+  const item = slots.get(winId);
   if (!item) return;
-  list.splice(index, 1);
+  if (item.timer) clearTimeout(item.timer);
+  item.timer = null;
+  item.visible = false;
+  item.data = null;
+  try {
+    if (!item.view.webContents.isDestroyed()) item.view.setVisible(false);
+  } catch {
+    /* окно могло закрыться */
+  }
+}
+
+/** Уничтожить вид тоста (окно закрылось/рендерер упал). */
+function destroyView(winId) {
+  const item = slots.get(winId);
+  if (!item) return;
   if (item.timer) clearTimeout(item.timer);
   const record = wm.getRecord(winId);
   if (record && record.win && !record.win.isDestroyed()) {
@@ -76,110 +156,53 @@ function destroyToast(winId, index) {
     }
   }
   try {
-    pendingData.delete(item.view.webContents.id);
-  } catch {
-    /* webContents уже завершён */
-  }
-  try {
     if (!item.view.webContents.isDestroyed()) item.view.webContents.destroy();
   } catch {
     /* webContents уже завершён */
   }
-  layoutStack(winId);
+  slots.delete(winId);
 }
 
-function closeAll(winId) {
-  const list = stacks.get(winId);
-  if (!list) return;
-  for (let i = list.length - 1; i >= 0; i--) destroyToast(winId, i);
-}
-
-/** Пересчитать позиции тостов стопки (после закрытия любого из них). */
-function layoutStack(winId) {
-  const list = stacks.get(winId);
+/** Позиция тоста: по центру сверху (под шапкой или над видео). */
+function place(winId) {
+  const item = slots.get(winId);
   const record = wm.getRecord(winId);
-  if (!list || !record || !record.win) return;
+  if (!item || !record || !record.win) return;
   const [w] = record.win.getContentSize();
   const top = record.htmlFullscreen ? MARGIN_TOP_FULLSCREEN : record.chromeHeight + 8;
-  list.forEach((item, i) => {
-    try {
-      item.view.setBounds({
-        x: Math.max(MARGIN_TOP, Math.round(w / 2 - TOAST_W / 2)),
-        y: top + i * (TOAST_H + GAP),
-        width: TOAST_W,
-        height: TOAST_H,
-      });
-    } catch {
-      /* окно могло закрыться */
-    }
-  });
+  try {
+    item.view.setBounds({
+      x: Math.max(MARGIN_TOP, Math.round(w / 2 - TOAST_W / 2)),
+      y: top,
+      width: TOAST_W,
+      height: TOAST_H,
+    });
+  } catch {
+    /* окно могло закрыться */
+  }
 }
 
-/**
- * Показать уведомление.
+/** Показать уведомление.
  * @param {number} winId  окно (тосты привязаны к окну)
  * @param {object} opts   { kind, title, hint }
  *   kind: 'fullscreen' | 'pointer' | 'download' | 'error' | 'info'
  */
 function notify(winId, { kind = 'info', title, hint = '' }) {
-  const record = wm.getRecord(winId);
-  if (!record || !record.win || record.win.isDestroyed()) return;
+  const item = ensureSlot(winId);
+  if (!item) return;
 
-  let list = stacks.get(winId);
-  if (!list) {
-    list = [];
-    stacks.set(winId, list);
-  }
-  // старые тосты уходят первыми — максимум MAX_PER_WINDOW на окно
-  while (list.length >= MAX_PER_WINDOW) destroyToast(winId, 0);
-
-  const view = new WebContentsView({
-    webPreferences: {
-      preload: path.join(__dirname, '..', '..', 'preload.js'),
-      contextIsolation: true,
-      webSecurity: false,
-    },
-  });
+  item.data = { kind, title, hint };
+  place(winId);
   try {
-    view.webContents.setBackgroundColor('#00000000');
+    item.view.setVisible(true);
+    item.visible = true;
   } catch {
-    /* прозрачность не критична */
+    /* окно закрылось */
   }
-  try {
-    if (typeof view.setBorderRadius === 'function') view.setBorderRadius(16);
-  } catch {
-    /* старые Electron без setBorderRadius */
-  }
+  if (item.ready) send(winId);
 
-  record.win.contentView.addChildView(view); // последним = поверх всего
-  const item = { view, timer: null };
-  list.push(item);
-  layoutStack(winId);
-
-  // Тост не должен ловить фокус: клики работают, клавиатура остаётся у страницы.
-  view.webContents.once('did-finish-load', () => {
-    try {
-      view.webContents.send('zr:toast-data', { kind, title, hint });
-    } catch {
-      /* тост уже закрылся */
-    }
-  });
-  view.webContents.on('render-process-gone', () => destroyToast(winId, list.indexOf(item)));
-
-  view.webContents
-    .loadURL('zr://ui/toast.html')
-    .catch(() => destroyToast(winId, list.indexOf(item)));
-
-  try {
-    pendingData.set(view.webContents.id, { kind, title, hint });
-  } catch {
-    /* webContents уже завершён */
-  }
-
-  item.timer = setTimeout(() => {
-    const idx = list.indexOf(item);
-    if (idx >= 0) destroyToast(winId, idx);
-  }, AUTO_CLOSE_MS);
+  if (item.timer) clearTimeout(item.timer);
+  item.timer = setTimeout(() => hide(winId), AUTO_CLOSE_MS);
 }
 
 // ---------- готовые события ----------
@@ -220,21 +243,47 @@ function notifyDownload(winId, { filename, state }) {
   });
 }
 
+/** Поверх вкладок, созданных ПОЗЛЕ тоста: пере-добавляем вид последним
+ *  (последний дочерний вид рисуется поверх — как popup-layer.refloat). */
+function refloat(winId) {
+  const item = slots.get(winId);
+  if (!item || !item.view) return;
+  const record = wm.getRecord(winId);
+  if (!record || !record.win || record.win.isDestroyed()) return;
+  try {
+    record.win.contentView.removeChildView(item.view);
+  } catch {
+    /* вид не был дочерним */
+  }
+  try {
+    record.win.contentView.addChildView(item.view); // последним = поверх
+  } catch {
+    /* окно закрылось */
+  }
+}
+
 function init() {
   // Вход в полноэкранный режим окна (F11) — уведомляем один раз.
   wm.on('fullscreen-changed', ({ winId, fullscreen }) => {
     if (fullscreen) notifyWindowFullscreen(winId);
   });
-  // Геометрия стопки следует за окном и шапкой.
-  wm.on('relayout', ({ winId }) => layoutStack(winId));
-  wm.on('html-fullscreen-changed', ({ winId }) => layoutStack(winId));
-  wm.on('window-closed', ({ winId }) => closeAll(winId));
+  // Геометрия тоста следует за окном и шапкой.
+  wm.on('relayout', ({ winId }) => {
+    if (slots.has(winId)) place(winId);
+  });
+  wm.on('html-fullscreen-changed', ({ winId }) => {
+    if (slots.has(winId)) place(winId);
+  });
+  wm.on('window-closed', ({ winId }) => destroyView(winId));
 }
 
 /** Pull-данные тоста для его страницы (zr:toast-data-get). */
 function payloadFor(sender) {
   if (!sender) return null;
-  return pendingData.get(sender.id) || null;
+  for (const item of slots.values()) {
+    if (item.view && item.view.webContents === sender) return item.data || null;
+  }
+  return null;
 }
 
 module.exports = {
@@ -246,4 +295,5 @@ module.exports = {
   notifyDownload,
   closeBySender,
   payloadFor,
+  refloat,
 };

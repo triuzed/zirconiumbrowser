@@ -106,9 +106,46 @@ function sendFile(filePath) {
   if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
     return new Response('Not found', { status: 404 });
   }
+  const ext = path.extname(filePath).toLowerCase();
+  // HTML отдаём с инжектом фона под текущую тему: первая же отрисовка
+  // документа тёмная, ещё ДО загрузки внешних стилей (md3.css/style.css).
+  // Без этого новая вкладка/настройки вспыхивали белым на 1–4 кадра (FOUC).
+  if (ext === '.html' || ext === '.htm') {
+    let html;
+    try {
+      html = fs.readFileSync(filePath, 'utf8');
+    } catch {
+      return new Response('Not found', { status: 404 });
+    }
+    const bg = pageBaseColor();
+    if (bg) {
+      const styleTag = `<style>html{background:${bg}}</style>`;
+      if (/<head[^>]*>/i.test(html)) {
+        html = html.replace(/<head([^>]*)>/i, (m) => `${m}\n${styleTag}`);
+      } else {
+        html = styleTag + html;
+      }
+    }
+    return new Response(html, {
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+  }
   const body = fs.readFileSync(filePath);
-  const mime = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+  const mime = MIME[ext] || 'application/octet-stream';
   return new Response(body, { headers: { 'content-type': mime } });
+}
+
+/** Цвет фона страницы до первой отрисовки — под тему и стиль. */
+function pageBaseColor() {
+  try {
+    // настройки лениво: обработчик выполняется уже после app.ready
+    const settings = require('./settings');
+    const light = settings.effectiveTheme() === 'light';
+    if (settings.get().uiStyle === 'classic') return light ? '#ffffff' : '#202124';
+    return light ? '#f8f9fa' : '#111214';
+  } catch {
+    return '#111214';
+  }
 }
 
 module.exports = { registerUiScheme, handleSessionProtocols, RENDERER_ROOT };

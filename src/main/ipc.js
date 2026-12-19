@@ -31,6 +31,7 @@ const netlog = require('./netlog');
 const userScripts = require('./user-scripts');
 const quickLinks = require('./quick-links');
 const widgets = require('./widgets');
+const rss = require('./rss');
 const history = require('./history');
 const updater = require('./updater');
 const watchdog = require('./watchdog');
@@ -362,6 +363,29 @@ function registerIpc() {
     const res = widgets.patch(patch);
     if (res.ok) res.topSites = history.topSites(8); // топ сайтов мог измениться
     return res;
+  });
+
+  // ---- RSS-новости стартовой страницы (zirconium://newtab) ----
+  ipcMain.handle('zr:rss-get', (event) => {
+    if (!isStartOrigin(event)) return { ok: false, error: 'forbidden' };
+    return rss.getForPage();
+  });
+  ipcMain.handle('zr:rss-feed-add', (event, { query } = {}) => {
+    if (!isStartOrigin(event) || typeof query !== 'string') {
+      return { ok: false, error: 'forbidden' };
+    }
+    return rss.addFeed(query);
+  });
+  ipcMain.handle('zr:rss-feed-remove', (event, { id } = {}) => {
+    if (!isStartOrigin(event) || typeof id !== 'string') {
+      return { ok: false, error: 'forbidden' };
+    }
+    return rss.removeFeed(id);
+  });
+  // Ручное обновление новостей (кнопка в виджете).
+  ipcMain.handle('zr:rss-refresh', (event) => {
+    if (!isStartOrigin(event)) return { ok: false, error: 'forbidden' };
+    return rss.refreshNow();
   });
 
   // ---- меню ⋮ в шапке: глобальный тумблер AdBlock ----

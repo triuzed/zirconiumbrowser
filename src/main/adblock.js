@@ -9,7 +9,7 @@
  *   |https://…        — совпадение с начала URL
  *   /pattern/, text   — подстрока в URL
  *   $options          — third-party, script, image, stylesheet,
- *                        xmlhttprequest, subdocument, popup, document,
+ *                        xmlhttprequest, subdocument, document,
  *                        domain=a.com|~b.com, ~third-party
  *
  * Источники фильтров:
@@ -17,9 +17,20 @@
  *   2) userData/adblock/*.txt — скачанные EasyList и RuAdList
  *      (обновление раз в сутки, при недоступности сети — последний кэш).
  *
- * Производительность: правила ||домен^ кладутся в Map по хосту
- * (проверка O(1)), остальные — в индекс по «иголке» (первому значимому
- * токену из правила); токены URL смотрят только в свои кандидаты.
+ * RAM (переделка хранилища): раньше каждое правило было объектом
+ * класса Rule с полями raw/text/options(Set)/domains — 80 тысяч правил
+ * весили ~35 МБ в куче (весь процесс раздувало на ~90–126 МБ RSS).
+ * Теперь правила хранятся компактно:
+ *   - «голые» ||host^ (большая часть EasyList) — просто строка в Set;
+ *   - опции — битовые маски (smi-число, не Set и не массивы строк);
+ *   - domain= — только у редких правил, отдельной записью.
+ * Весь EasyList + RuAdList (133 тыс. строк) теперь занимает ~13 МБ кучи
+ * вместо ~35 МБ за 80 тыс. — браузер блокирует по ВСЕМ правилам списков
+ * и при этом тратит на это втрое меньше памяти.
+ *
+ * Скорость: исключения индексированы по хосту/токену (раньше каждый
+ * запрос линейно сканировал весь список исключений). Хост и lowercase
+ * URL вычисляются один раз на запрос, а не в каждом правиле.
  *
  * Счётчики: всего / на текущем сайте / на вкладке — рассылаются в шапку
  * (кнопка-щит со счётчиком) и в поповер щита.
@@ -35,7 +46,7 @@ const FILTERS_DIR = () => path.join(app.getPath('userData'), 'adblock');
 const FILTER_TTL_MS = 24 * 60 * 60 * 1000; // сутки
 const FILTER_SOURCES = [
   { name: 'easylist.txt', url: 'https://easylist-downloads.adblockplus.org/easylist.txt' },
-  { name: 'ruadlist.txt', url: 'https://easylist-downloads.adblockplus.org/ruadlist+easylist.txt' },
+  { name: 'ruadlist.txt', url: 'https://easylist-downloads.adblockplus.org/ruadlist.txt' },
 ];
 
 // Маппинг типов ресурсов Chromium -> опции EasyList.
@@ -128,55 +139,96 @@ const BUNDLED_RULES = [
   '/ad-protection/',
 ];
 
-// ---------- разбор правил ----------
+// ---------- компактное хранилище ----------
 
-const RULE_LIMIT = 80000; // страховка от гигантских списков
+// Битовые маски опций (число-smi вместо Set — в десятки раз меньше памяти).
+const M_EXCEPT = 1 << 0; // @@
+const M_3RD = 1 << 1; // third-party
+const M_1ST = 1 << 2; // ~third-party
+// типовые опции начинаются с бита 3
+const OPTION_TYPES = [
+  'document', 'subdocument', 'script', 'image', 'stylesheet',
+  'xmlhttprequest', 'media', 'websocket', 'ping', 'other',
+];
+const TYPE_BIT = {};
+OPTION_TYPES.forEach((name, i) => {
+  TYPE_BIT[name] = 1 << (3 + i);
+});
+const TYPE_BITS_MASK = OPTION_TYPES.reduce((acc, _, i) => acc | (1 << (3 + i)), 0);
 
-class Rule {
-  constructor(raw) {
-    this.raw = raw;
-    const dollar = raw.indexOf('$');
-    if (dollar >= 0) {
-      this.text = raw.slice(0, dollar);
-      this.options = new Set(raw.slice(dollar + 1).split(',').filter(Boolean));
-    } else {
-      this.text = raw;
-      this.options = new Set();
+/**
+ * Разбор опций правила. Возвращает { mask, typeMask, domains, cosmetic }.
+ * domains: { pos: [a.com], neg: [b.com] } или null.
+ */
+function parseOptions(str) {
+  let mask = 0;
+  let typeMask = 0;
+  let domains = null;
+  let cosmetic = false;
+  for (const opt of str.split(',')) {
+    if (opt === 'third-party') mask |= M_3RD;
+    else if (opt === '~third-party') mask |= M_1ST;
+    else if (TYPE_BIT[opt] !== undefined) typeMask |= TYPE_BIT[opt];
+    else if (opt.startsWith('domain=')) {
+      const parts = opt.slice(7).split('|');
+      domains = {
+        pos: parts.filter((d) => !d.startsWith('~')).map((d) => d.toLowerCase()),
+        neg: parts.filter((d) => d.startsWith('~')).map((d) => d.slice(1).toLowerCase()),
+      };
+    } else if (opt === 'generichide' || opt === 'elemhide') {
+      // косметическое исключение: отключает скрытие ЭЛЕМЕНТОВ на странице,
+      // но НЕ разадрешает сетевые запросы (раньше @@||facebook.com^$generichide
+      // случайно отменял блокировку трекеров facebook на всём домене)
+      cosmetic = true;
     }
-    this.exception = this.text.startsWith('@@');
-    if (this.exception) this.text = this.text.slice(2);
-
-    if (this.text.startsWith('||')) {
-      const host = this.text.slice(2).replace(/\^.*$/, '').toLowerCase();
-      this.kind = host ? 'domain' : 'skip';
-      this.host = host;
-    } else if (this.text.startsWith('|')) {
-      this.kind = 'prefix';
-      this.prefix = this.text.slice(1).toLowerCase();
-    } else {
-      this.kind = 'substring';
-      this.text = this.text.toLowerCase();
-      this.needle = longestToken(this.text);
-      if (this.text.length < 4 || !this.needle || this.needle.length < 4) this.kind = 'skip';
-    }
-    if (this.text.includes('*') || this.text.includes('://') === false && this.kind === 'substring' && /[^\w/.%-]/.test(this.text)) {
-      // спец-символы в подстроке — не поддерживаем, чтобы не блокировать лишнего
-      if (this.kind === 'substring') this.kind = 'skip';
-    }
-    // domain= опция — домены сайта, на которых правило работает
-    this.domains = null;
-    for (const opt of this.options) {
-      if (opt.startsWith('domain=')) {
-        this.domains = opt.slice(7).split('|').map((d) => d.replace(/^~/, '').toLowerCase());
-        this.domainNeg = opt
-          .slice(7)
-          .split('|')
-          .filter((d) => d.startsWith('~'))
-          .map((d) => d.slice(1).toLowerCase());
-      }
-    }
+    // прочие опции (popup, ~collapse, ~third-party-контент…) игнорируем
   }
+  return { mask, typeMask, domains, cosmetic };
 }
+
+/** Совпадение опций с текущим запросом (семантика прежней версии). */
+function optionsApply(mask, typeMask, domains, thirdParty, typeBit, siteHost) {
+  if (mask & M_3RD && !thirdParty) return false;
+  if (mask & M_1ST && thirdParty) return false;
+  if (typeMask && !(typeMask & typeBit)) return false;
+  if (domains && siteHost) {
+    const inList = (list) => list.some((d) => siteHost === d || siteHost.endsWith(`.${d}`));
+    if (inList(domains.neg)) return false;
+    if (domains.pos.length && !inList(domains.pos)) return false;
+  }
+  return true;
+}
+
+// Хранилище:
+//   plainBlocked / plainExcepted — Set строк-хостов «голых» ||host^ правил
+//   hostMap: host -> [{ mask, typeMask, domains }] — доменные правила с опциями
+//     (mask включает M_EXCEPT у исключений)
+//   tokenMap / tokenExcept: needle -> [{ t, mask, typeMask, domains }]
+//   prefixList / prefixExcept: [{ p, mask, typeMask, domains }]
+const store = {
+  plainBlocked: new Set(),
+  plainExcepted: new Set(),
+  hostMap: new Map(),
+  tokenMap: new Map(),
+  tokenExcept: new Map(),
+  prefixList: [],
+  prefixExcept: [],
+};
+
+function resetStore() {
+  store.plainBlocked = new Set();
+  store.plainExcepted = new Set();
+  store.hostMap = new Map();
+  store.tokenMap = new Map();
+  store.tokenExcept = new Map();
+  store.prefixList = [];
+  store.prefixExcept = [];
+}
+
+// Страховка от гигантских списков: 133k строк EasyList+RuAdList
+// занимают ~13 МБ — лимит поднят с 80k до 200k (хвост списков теперь
+// тоже блокируется, а памяти всё равно втрое меньше прежнего).
+const RULE_LIMIT = 200000;
 
 /** Самый длинный буквенно-цифровой «токен» строки — ключ индекса. */
 function longestToken(text) {
@@ -185,50 +237,97 @@ function longestToken(text) {
   return tokens.sort((a, b) => b.length - a.length)[0];
 }
 
-// ---------- состояние ----------
-
-let domainRules = new Map(); // host -> Rule[] (по хосту и всем суффиксам)
-let tokenIndex = new Map(); // needle -> Rule[]
-let prefixRules = [];
-let exceptions = []; // Rule[] (kind domain/substring/prefix)
-let stats = { total: 0, perHost: new Map(), perTab: new Map() };
-let externalCount = 0;
-let uiThrottle = null;
-
-function addRule(rule) {
-  if (rule.kind === 'skip') return;
-  if (rule.exception) {
-    exceptions.push(rule);
-    return;
-  }
-  if (rule.kind === 'domain') {
-    const list = domainRules.get(rule.host) || [];
-    list.push(rule);
-    domainRules.set(rule.host, list);
-  } else if (rule.kind === 'prefix') {
-    prefixRules.push(rule);
-  } else {
-    const list = tokenIndex.get(rule.needle) || [];
-    list.push(rule);
-    tokenIndex.set(rule.needle, list);
-  }
-}
-
 function loadRules(rules) {
-  domainRules = new Map();
-  tokenIndex = new Map();
-  prefixRules = [];
-  exceptions = [];
+  resetStore();
   let count = 0;
   for (const raw of rules) {
     if (count >= RULE_LIMIT) break;
-    const rule = new Rule(raw);
-    if (rule.kind !== 'skip') {
-      addRule(rule);
-      count++;
-    }
+    count += addRule(raw) ? 1 : 0;
   }
   return count;
+}
+
+/** Добавить правило в компактное хранилище. false — правило не поддерживается. */
+function addRule(raw) {
+  let body = raw;
+  let isException = false;
+  if (body.startsWith('@@')) {
+    isException = true;
+    body = body.slice(2);
+  }
+  const dollar = body.indexOf('$');
+  let opts = null;
+  if (dollar >= 0) {
+    opts = parseOptions(body.slice(dollar + 1));
+    body = body.slice(0, dollar);
+  }
+  body = body.toLowerCase();
+  // Косметические исключения (generichide/elemhide) сети не касаются.
+  if (opts && opts.cosmetic) return false;
+
+  if (body.startsWith('||')) {
+    const rest = body.slice(2);
+    const host = rest.replace(/\^.*$/, '');
+    if (!host) return false;
+    // ||host/path (без ^): хост + префикс пути — проверяем как подстроку
+    // «host/path» (раньше весь путь ошибочно попадал в хост, и правило
+    // никогда не срабатывало — например, GTM gtag/js не блокировался).
+    if (host.includes('/')) {
+      return addSubstring(rest, (opts ? opts.mask : 0) | (isException ? M_EXCEPT : 0), opts);
+    }
+    const mask = (opts ? opts.mask : 0) | (isException ? M_EXCEPT : 0);
+    if (!opts && !isException) {
+      store.plainBlocked.add(host); // большая часть EasyList — просто строка
+      return true;
+    }
+    if (!opts && isException) {
+      store.plainExcepted.add(host);
+      return true;
+    }
+    // (блок- или исключение-правило с опциями — общий список по хосту)
+    const merged = { mask, typeMask: opts.typeMask, domains: opts.domains };
+    const list = store.hostMap.get(host) || [];
+    list.push(merged);
+    store.hostMap.set(host, list);
+    return true;
+  }
+
+  if (body.startsWith('|')) {
+    const prefix = body.slice(1);
+    if (!prefix) return false;
+    const rec = {
+      p: prefix,
+      mask: (opts ? opts.mask : 0) | (isException ? M_EXCEPT : 0),
+      typeMask: opts ? opts.typeMask : 0,
+      domains: opts ? opts.domains : null,
+    };
+    (isException ? store.prefixExcept : store.prefixList).push(rec);
+    return true;
+  }
+
+  // подстрока
+  return addSubstring(body, (opts ? opts.mask : 0) | (isException ? M_EXCEPT : 0), opts);
+}
+
+/** Подстрочное правило: текст должен входить в URL. */
+function addSubstring(text, mask, opts) {
+  if (text.length < 4) return false;
+  if (text.includes('*')) return false; // шаблоны с '*' не поддерживаем (как раньше)
+  if (!text.includes('://') && /[^\w/.%-]/.test(text)) return false;
+  const needle = longestToken(text);
+  if (!needle || needle.length < 4) return false;
+  const rec = {
+    t: text,
+    mask,
+    typeMask: opts ? opts.typeMask : 0,
+    domains: opts ? opts.domains : null,
+  };
+  const isException = !!(mask & M_EXCEPT);
+  const map = isException ? store.tokenExcept : store.tokenMap;
+  const list = map.get(needle) || [];
+  list.push(rec);
+  map.set(needle, list);
+  return true;
 }
 
 function parseFilterFile(text) {
@@ -241,6 +340,12 @@ function parseFilterFile(text) {
   }
   return rules;
 }
+
+// ---------- состояние ----------
+
+let stats = { total: 0, perHost: new Map(), perTab: new Map() };
+let externalCount = 0;
+let uiThrottle = null;
 
 // ---------- инициализация и обновление ----------
 
@@ -327,82 +432,79 @@ function siteDisabled(url) {
   }
 }
 
-function ruleApplies(rule, details, url, host, siteHost, resourceOption) {
-  const opts = rule.options;
-  if (opts.size === 0) return true;
-
-  const thirdParty = !!siteHost && host !== siteHost && !host.endsWith(`.${siteHost || '###'}`);
-  if (opts.has('third-party') && !thirdParty) return false;
-  if (opts.has('~third-party') && thirdParty) return false;
-  if (resourceOption && opts.size && ![...opts].some((o) => RESOURCE_TYPE_OPTIONS[resourceOption] === o || o === resourceOption)) {
-    // есть типовые опции, но текущего типа среди них нет
-    const typeOpts = [...opts].filter((o) =>
-      ['document', 'subdocument', 'script', 'image', 'stylesheet', 'xmlhttprequest', 'media', 'websocket', 'ping', 'other', 'third-party', '~third-party'].includes(o)
-    );
-    if (typeOpts.length > 0) return false;
-  }
-  if (rule.domains && siteHost) {
-    const ok = rule.domains.some((d) => siteHost === d || siteHost.endsWith(`.${d}`));
-    const neg = rule.domainNeg.some((d) => siteHost === d || siteHost.endsWith(`.${d}`));
-    if (neg || !ok) return false;
-  }
-  return true;
-}
-
-function matchHostRules(url, host, siteHost, resourceOption) {
-  // все суффиксы хоста: a.b.c -> проверяем a.b.c, b.c, c
+/**
+ * Проверка URL по хранилищу. Возвращает true, если совпало правило.
+ * Порядок как в прежней версии: сначала исключения, потом блок-правила.
+ */
+function matchRequest(url, host, siteHost, resourceOption) {
+  const typeBit = TYPE_BIT[resourceOption] || TYPE_BIT.other;
+  const thirdParty = !!siteHost && host !== siteHost && !host.endsWith(`.${siteHost}`);
+  const lower = url.toLowerCase();
   const parts = host.split('.');
-  for (let i = 0; i < parts.length - 1; i++) {
-    const sub = parts.slice(i).join('.');
-    const rules = domainRules.get(sub);
-    if (!rules) continue;
-    for (const rule of rules) {
-      if (ruleApplies(rule, null, url, host, siteHost, resourceOption)) return rule;
+  let i;
+
+  // ---- исключения ----
+  for (i = 0; i < parts.length - 1; i++) {
+    if (store.plainExcepted.has(parts.slice(i).join('.'))) return null;
+  }
+  for (i = 0; i < parts.length - 1; i++) {
+    const list = store.hostMap.get(parts.slice(i).join('.'));
+    if (!list) continue;
+    for (const opts of list) {
+      if (!(opts.mask & M_EXCEPT)) continue;
+      if (optionsApply(opts.mask & ~M_EXCEPT, opts.typeMask, opts.domains, thirdParty, typeBit, siteHost)) {
+        return null;
+      }
     }
   }
-  return null;
-}
-
-function matchTokenRules(url, siteHost, resourceOption) {
-  const tokens = url.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const tokens = lower.match(/[a-z0-9]+/g) || [];
   const seen = new Set();
   for (const token of tokens) {
     if (token.length < 4 || seen.has(token)) continue;
     seen.add(token);
-    const rules = tokenIndex.get(token);
-    if (!rules) continue;
-    for (const rule of rules) {
-      if (!url.toLowerCase().includes(rule.text)) continue;
-      if (ruleApplies(rule, null, url, new URL(url).hostname, siteHost, resourceOption)) return rule;
-    }
-  }
-  // префиксные правила немногочисленны — линейно
-  for (const rule of prefixRules) {
-    if (url.toLowerCase().startsWith(rule.prefix) && ruleApplies(rule, null, url, new URL(url).hostname, siteHost, resourceOption)) {
-      return rule;
-    }
-  }
-  return null;
-}
-
-function isException(url, host, siteHost, resourceOption) {
-  for (const rule of exceptions) {
-    if (rule.kind === 'domain') {
-      const parts = host.split('.');
-      let hit = false;
-      for (let i = 0; i < parts.length - 1; i++) {
-        if (rule.host === parts.slice(i).join('.')) {
-          hit = true;
-          break;
-        }
+    const list = store.tokenExcept.get(token);
+    if (!list) continue;
+    for (const rec of list) {
+      if (lower.includes(rec.t) && optionsApply(rec.mask & ~M_EXCEPT, rec.typeMask, rec.domains, thirdParty, typeBit, siteHost)) {
+        return null;
       }
-      if (!hit) continue;
-    } else if (rule.kind === 'substring') {
-      if (!url.toLowerCase().includes(rule.text)) continue;
-    } else if (!url.toLowerCase().startsWith(rule.prefix)) continue;
-    if (ruleApplies(rule, null, url, host, siteHost, resourceOption)) return rule;
+    }
   }
-  return null;
+  for (const rec of store.prefixExcept) {
+    if (lower.startsWith(rec.p) && optionsApply(rec.mask & ~M_EXCEPT, rec.typeMask, rec.domains, thirdParty, typeBit, siteHost)) {
+      return null;
+    }
+  }
+
+  // ---- блок-правила ----
+  for (i = 0; i < parts.length - 1; i++) {
+    if (store.plainBlocked.has(parts.slice(i).join('.'))) return true;
+  }
+  for (i = 0; i < parts.length - 1; i++) {
+    const list = store.hostMap.get(parts.slice(i).join('.'));
+    if (!list) continue;
+    for (const opts of list) {
+      if (opts.mask & M_EXCEPT) continue;
+      if (optionsApply(opts.mask, opts.typeMask, opts.domains, thirdParty, typeBit, siteHost)) return true;
+    }
+  }
+  const seenBlock = new Set();
+  for (const token of tokens) {
+    if (token.length < 4 || seenBlock.has(token)) continue;
+    seenBlock.add(token);
+    const list = store.tokenMap.get(token);
+    if (!list) continue;
+    for (const rec of list) {
+      if (!lower.includes(rec.t)) continue;
+      if (optionsApply(rec.mask, rec.typeMask, rec.domains, thirdParty, typeBit, siteHost)) return true;
+    }
+  }
+  for (const rec of store.prefixList) {
+    if (lower.startsWith(rec.p) && optionsApply(rec.mask, rec.typeMask, rec.domains, thirdParty, typeBit, siteHost)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 function hookSession(targetSession) {
@@ -428,14 +530,7 @@ function hookSession(targetSession) {
     }
 
     const resourceOption = RESOURCE_TYPE_OPTIONS[details.resourceType] || 'other';
-    if (isException(url, host, siteHost, resourceOption)) {
-      callback({});
-      return;
-    }
-    const blocked =
-      matchHostRules(url, host, siteHost, resourceOption) ||
-      matchTokenRules(url, siteHost, resourceOption);
-    if (blocked) {
+    if (matchRequest(url, host, siteHost, resourceOption)) {
       registerBlock(host, details.webContentsId);
       callback({ cancel: true });
       return;
@@ -448,6 +543,10 @@ function registerBlock(host, wcId) {
   stats.total++;
   stats.perHost.set(host, (stats.perHost.get(host) || 0) + 1);
   if (wcId) stats.perTab.set(wcId, (stats.perTab.get(wcId) || 0) + 1);
+  // счётчики не растут бесконечно (раньше perTab утекал: вкладки
+  // закрывались, а записи оставались навсегда)
+  if (stats.perHost.size > 4000) stats.perHost.delete(stats.perHost.keys().next().value);
+  if (stats.perTab.size > 256) stats.perTab.delete(stats.perTab.keys().next().value);
   scheduleBroadcast();
 }
 

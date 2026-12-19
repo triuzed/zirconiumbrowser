@@ -20,20 +20,34 @@ const LOCALES_DIR = path.join(__dirname, '..', '..', 'locales');
 const SUPPORTED = ['ru', 'en', 'zh', 'es', 'de', 'fr', 'pt', 'ja', 'ko', 'uk'];
 const FALLBACK = 'en';
 
-const dicts = new Map(); // lang -> dict (объект)
+// RAM: словарь каждого языка ~17 КБ JSON (разобранные объекты — кратно
+// больше). Раньше при старте читались ВСЕ 10 языков сразу и жили в памяти
+// навсегда; теперь словари грузятся лениво и в памяти держится максимум
+// ПАРА: активный язык + английский фолбэк. Кэш слитых словарей payload()
+// тоже один на язык.
+const dicts = new Map(); // lang -> dict (объект), лениво
+const mergedCache = new Map(); // lang -> слитый dict для payload()
 let settingsModule = null; // ленивое подключение (без цикла на загрузке)
 
-/** Загрузка всех словарей. Вызывать один раз при старте. */
-function init() {
-  for (const lang of SUPPORTED) {
-    try {
-      dicts.set(lang, JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, `${lang}.json`), 'utf8')));
-    } catch (err) {
-      console.warn(`[zirconium] i18n: словарь ${lang} не читается: ${err.message}`);
-      dicts.set(lang, {});
-    }
+/** Читает словарь языка с диска (кэш в памяти). */
+function loadDict(lang) {
+  if (dicts.has(lang)) return dicts.get(lang);
+  let dict = {};
+  try {
+    dict = JSON.parse(fs.readFileSync(path.join(LOCALES_DIR, `${lang}.json`), 'utf8'));
+  } catch (err) {
+    console.warn(`[zirconium] i18n: словарь ${lang} не читается: ${err.message}`);
   }
-  console.log(`[zirconium] i18n: ${dicts.size} языков (${SUPPORTED.join(', ')})`);
+  dicts.set(lang, dict);
+  return dict;
+}
+
+/** Загрузить только нужные для стартового языка словари. Вызывать при старте. */
+function init() {
+  const lang = resolvedLang();
+  loadDict(FALLBACK);
+  if (lang !== FALLBACK) loadDict(lang);
+  console.log(`[zirconium] i18n: ${SUPPORTED.length} языков (ленивые словари; текущий ${lang})`);
 }
 
 /** 'zh-CN' / 'pt_BR' / 'ru' -> валидный код из SUPPORTED или null. */
@@ -50,12 +64,27 @@ function resolvedLang() {
   return normalizeLocale(app.getLocale()) || FALLBACK;
 }
 
-/** Полный словарь языка (с фолбэком на en по каждому ключу). */
+/** Полный словарь языка (с фолбэком на en по каждому ключу), с кэшем. */
 function getDict(lang) {
   const target = normalizeLocale(lang) || FALLBACK;
-  const base = dicts.get(FALLBACK) || {};
-  const dict = dicts.get(target) || {};
-  return { __lang: target, ...deepMerge(base, dict) };
+  if (mergedCache.has(target)) return mergedCache.get(target);
+  // на старте в памяти максимум ПАРА словарей: текущий язык + английский;
+// остальные подгружаются с диска только при смене языка и вытесняются,
+// чтобы объём локализации в ОЗУ оставался минимальным
+  const base = loadDict(FALLBACK);
+  const dict = target === FALLBACK ? base : loadDict(target);
+  const merged = target === FALLBACK ? { __lang: target, ...base } : { __lang: target, ...deepMerge(base, dict) };
+  mergedCache.set(target, merged);
+  // предыдущий язык больше не нужен — не копим словари
+  if (mergedCache.size > 2) {
+    mergedCache.delete(mergedCache.keys().next().value);
+  }
+  if (dicts.size > 3) {
+    // держим en (фолбэк — никогда не вытесняем), текущий и один предыдущий
+    const oldest = dicts.keys().next().value;
+    if (oldest !== FALLBACK) dicts.delete(oldest);
+  }
+  return merged;
 }
 
 function deepMerge(base, patch) {
@@ -73,7 +102,10 @@ function deepMerge(base, patch) {
 
 /** Перевод: t('ru', 'header.back') / t('ru', 'infobar.savePassword', {host}). */
 function t(lang, key, params) {
-  const dict = getDict(lang);
+  // Частые вызовы t() при создании вкладок/меню: словарь берём из кэша,
+  // а resolvedLang не вычисляем на каждом вызове (кэш сбрасывается в patch).
+  const target = normalizeLocale(lang) || FALLBACK;
+  const dict = target === FALLBACK ? getDict(FALLBACK) : getDict(target);
   const parts = String(key).split('.');
   let node = dict;
   for (const part of parts) {

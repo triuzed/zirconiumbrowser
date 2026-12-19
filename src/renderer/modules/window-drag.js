@@ -15,7 +15,8 @@
 
 const zr = window.zirconium;
 
-const INTERACTIVE_SELECTOR = 'button, input, select, textarea, a, .no-drag, .tab';
+const INTERACTIVE_SELECTOR =
+  'button, input, select, textarea, a, .no-drag, .tab, #address-wrap';
 const ZONE_SELECTOR = '#header, #tabstrip, #tabs';
 
 /** Клик пришёлся по интерактивному элементу? */

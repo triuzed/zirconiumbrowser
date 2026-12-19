@@ -14,9 +14,12 @@
   <div id="chrome">
     <header id="header" class="drag-region">
       <!-- Настоящий логотип Zirconium (icon.png проекта); в Инкогнито
-           renderer подставляет assets/incognito.png. Клик — домашняя -->
+           renderer подставляет assets/incognito.png. Клик — домашняя.
+           srcset — просэмплированные варианты под devicePixelRatio. -->
       <button id="btn-home" class="logobtn drag-logo" type="button" data-i18n-title="header.home">
-        <img id="logo-img" class="logo-img" src="assets/icon.png" alt="Zirconium" />
+        <img id="logo-img" class="logo-img" src="assets/icon.png"
+             srcset="assets/icon-22.png 1x, assets/icon-33.png 1.5x, assets/icon-44.png 2x"
+             alt="Zirconium" />
       </button>
 
       <!-- Бейдж режима Инкогнито (только в окнах Инкогнито) -->

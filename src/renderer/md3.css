@@ -103,7 +103,13 @@ body {
   margin: 0;
   background: var(--md-surface);
   color: var(--md-on-surface);
-  font: 14px/1.55 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  font-family: var(--md-font, 'Segoe UI', system-ui, -apple-system, sans-serif);
+  /* Масштаб служебных страниц zirconium:// (Настройки → Дизайн).
+     Шапка и поповеры не масштабируются: их геометрию в пикселях
+     окна расчитывает main-процесс. */
+  zoom: var(--md-zoom, 1);
   -webkit-font-smoothing: antialiased;
   user-select: none;
 }
@@ -572,8 +578,9 @@ html[data-style='classic'] {
   --md-outline: #5f6368;
   --md-outline-variant: #3c4043;
 
-  --md-radius-card: 8px;
-  --md-radius-small: 6px;
+  /* Скругление в классике — общее для обоих стилей: задаётся
+     ползунком в Настройках → Внешний вид (theme.js ставит
+     --md-radius-card/--md-radius-small inline на <html>). */
 }
 
 html[data-style='classic'][data-theme='light'] {
@@ -612,6 +619,23 @@ body.no-shapes .morph-blob,
 body.no-shapes .morph-shape,
 html[data-style='classic'] .morph-blob,
 html[data-style='classic'] .morph-shape {
+  display: none !important;
+}
+
+/* ============================================================
+   ВЫКЛЮЧЕННЫЕ АНИМАЦИИ ИНТЕРФЕЙСА (Настройки → Внешний вид →
+   Дизайн → «Анимации интерфейса»): все CSS-переходы и анимации
+   гаснут, декоративные фигуры скрываются — статичный строгий вид.
+   ============================================================ */
+
+body.no-anim *,
+body.no-anim *::before,
+body.no-anim *::after {
+  transition: none !important;
+  animation: none !important;
+}
+body.no-anim .morph-blob,
+body.no-anim .morph-shape {
   display: none !important;
 }
 

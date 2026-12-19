@@ -7,7 +7,8 @@
  * Группы настроек:
  *   - поиск и домашняя страница, панель закладок;
  *   - язык интерфейса ('auto' | код из 10 поддерживаемых);
- *   - внешний вид: тема, акцент, скругление, стеклянный блик;
+ *   - внешний вид: тема, акцент, скругление, стеклянный блик,
+ *     масштаб интерфейса, анимации, шрифт;
  *   - стартовая страница: фон, часы, быстрые ссылки, виджеты;
  *   - конструктор панели: видимость кнопок шапки;
  *   - производительность: усыпление неактивных вкладок (минуты, 0 = никогда);
@@ -44,10 +45,12 @@ const UI_STYLES = ['md3', 'classic'];
 const THEME_MODES = ['dark', 'light', 'system'];
 // Палитры Material You (стальной синий — под логотип Zr, графит — монохром).
 const MD_PALETTES = ['steel', 'graphite', 'emerald', 'purple', 'amber'];
+// Шрифты интерфейса (семейство, применяемое ко всем внутренним страницам).
+const UI_FONTS = ['default', 'system', 'arial', 'verdana', 'georgia', 'times', 'mono'];
 // Кнопки шапки, которыми управляет конструктор панели.
 const HEADER_BUTTONS = ['downloads', 'incognito', 'extensions', 'pip'];
 // Виджеты стартовой страницы.
-const WIDGETS = ['weather', 'notes', 'topsites', 'tasks'];
+const WIDGETS = ['weather', 'notes', 'topsites', 'tasks', 'rss'];
 
 const DEFAULTS = {
   searchEngine: 'google', // google | yandex | duckduckgo | bing | custom
@@ -66,8 +69,11 @@ const DEFAULTS = {
   mdShapes: true,        // анимированные фигуры Material 3 Expressive
   theme: 'graphite',     // graphite | oled | purple | blue (legacy-палитры)
   accent: '#a8c7fa', // акцентный цвет (hex)
-  radius: 8,         // скругление элементов, px (2..16)
+  radius: 16,        // скругление карточек, px (0..24; 0 = строгие прямые углы)
   glass: 0.06,       // интенсивность стеклянного блика шапки (0..0.25)
+  uiScale: 1,         // масштаб служебных страниц (0.85..1.15)
+  uiAnimations: true, // анимации интерфейса (переходы, фигуры)
+  uiFont: 'default',  // шрифт интерфейса (default | system | arial | …)
 
   // --- стартовая страница ---
   newtabBackground: 'none', // none | warm | ocean | forest | aurora | image
@@ -79,6 +85,7 @@ const DEFAULTS = {
     notes: true,   // быстрые заметки
     topsites: true, // топ сайтов из истории
     tasks: true,   // список задач
+    rss: true,     // новости RSS (ленты настраиваются на странице)
   },
 
   // --- конструктор панели (видимость кнопок шапки) ---
@@ -168,13 +175,18 @@ function patch(next, { silent = false } = {}) {
     merged.mdPalette = s.mdPalette;
   }
   if (typeof s.mdShapes === 'boolean') merged.mdShapes = s.mdShapes;
+  if (typeof s.uiAnimations === 'boolean') merged.uiAnimations = s.uiAnimations;
+  if (UI_FONTS.includes(s.uiFont)) merged.uiFont = s.uiFont;
   if (THEMES.includes(s.theme)) merged.theme = s.theme;
   if (isHexColor(s.accent)) merged.accent = s.accent.toLowerCase();
   if (Number.isFinite(Number(s.radius))) {
-    merged.radius = Math.min(16, Math.max(2, Math.round(Number(s.radius))));
+    merged.radius = Math.min(24, Math.max(0, Math.round(Number(s.radius))));
   }
   if (Number.isFinite(Number(s.glass))) {
     merged.glass = Math.min(0.25, Math.max(0, Number(s.glass)));
+  }
+  if (Number.isFinite(Number(s.uiScale))) {
+    merged.uiScale = Math.min(1.15, Math.max(0.85, Math.round(Number(s.uiScale) * 100) / 100));
   }
 
   // стартовая страница
@@ -289,6 +301,7 @@ module.exports = {
   UI_STYLES,
   THEME_MODES,
   MD_PALETTES,
+  UI_FONTS,
   init,
   get,
   patch,

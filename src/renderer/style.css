@@ -95,8 +95,8 @@ html[data-style='classic'] {
   --zr-radius-btn: 6px;
   --zr-radius-switch: 10px;
 
-  --md-radius-card: 8px;
-  --md-radius-small: 6px;
+  /* --md-radius-card/--md-radius-small в классике тоже задаёт
+     ползунок «Скругление» (theme.js ставит их inline на <html>). */
 }
 
 html[data-style='classic'][data-theme='light'] {
@@ -127,7 +127,9 @@ body {
 body {
   background: var(--md-surface);
   color: var(--md-on-surface);
-  font: 13px/1.45 'Segoe UI', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  font-family: var(--md-font, 'Segoe UI', system-ui, -apple-system, sans-serif);
   overflow: hidden;
   user-select: none;
   -webkit-font-smoothing: antialiased;
@@ -172,10 +174,15 @@ button:focus-visible {
 }
 
 /* Всё интерактивное в шапке кликабельно: кнопки, поля, вкладки,
-   быстрые зоны скролла. Правый блок инструментов — целиком no-drag. */
+   быстрые зоны скролла. Правый блок инструментов — целиком no-drag.
+   Пилюля адресной строки (#address-wrap) — тоже no-drag: клик по её
+   полю/иконке фокусирует ввод, а не таскает окно (как в больших
+   браузерах); тянуть окно можно пустотой шапки и полосы вкладок. */
 .drag-region button,
 .drag-region input,
 .drag-region .no-drag,
+#address-wrap,
+#address-wrap *,
 #tabs .tab,
 #tabs .tab *,
 #header-right,
@@ -183,6 +190,14 @@ button:focus-visible {
 #ext-strip,
 #ext-strip * {
   -webkit-app-region: no-drag;
+}
+
+/* Выключенные анимации интерфейса (Настройки → Дизайн): строгий статичный вид. */
+body.no-anim *,
+body.no-anim *::before,
+body.no-anim *::after {
+  transition: none !important;
+  animation: none !important;
 }
 
 /* ---------- Каркас ---------- */
@@ -202,7 +217,22 @@ button:focus-visible {
   align-items: center;
   gap: 6px;
   padding: 0 8px;
-  background: var(--md-surface); /* плоский слой, без градиентов */
+  background-color: var(--md-surface); /* плоский слой, без градиентов */
+  /* Стеклянный блик шапки (Настройки → Внешний вид → Дизайн → «Блик
+     шапки»): рисуется ФОНОМ самого #header. Раньше блик был отдельным
+     ::after-оверлеем на всю шапку (position:absolute; inset:0) — на
+     Windows такой полный оверлей над -webkit-app-region: drag
+     захватывал всю площадь шапки в область перетаскивания: клики по
+     кнопкам, вкладкам и адресной строке превращались в перетаскивание
+     окна («строка сверху не работает вообще никак»). Фон самого
+     элемента в drag-регионы не попадает — блик теперь безопасен. */
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, var(--zr-glass, 0.06)) 0%,
+    rgba(255, 255, 255, var(--zr-glass-soft, 0.02)) 18%,
+    rgba(255, 255, 255, 0) 55%
+  );
+  background-repeat: no-repeat;
   border-bottom: 1px solid var(--md-outline-variant);
   white-space: nowrap;
   overflow: hidden;
@@ -248,8 +278,6 @@ button:focus-visible {
   background: var(--md-pressed);
 }
 
-/* Настоящий логотип проекта: src/renderer/assets/icon.png
-   (копия icon.png из корня); в окне Инкогнито — assets/incognito.png. */
 .logobtn .logo-img {
   width: 20px;
   height: 20px;

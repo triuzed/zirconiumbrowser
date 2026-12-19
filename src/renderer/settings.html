@@ -167,6 +167,48 @@
       margin: 7px 2px 0;
     }
 
+    /* слайдеры дизайн-настроек */
+    .slider-row {
+      padding: 12px 2px 4px;
+    }
+    .slider-row .s-title {
+      font-size: 14px;
+      font-weight: 500;
+    }
+    .slider-row .s-hint {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--md-text-faint);
+    }
+    .slider-row .slider-line {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 8px;
+    }
+    .slider-row input[type='range'] {
+      flex: 1;
+      min-width: 0;
+      height: 20px;
+      margin: 0;
+      accent-color: var(--md-primary);
+      cursor: default;
+    }
+    .slider-row .slider-value {
+      flex: 0 0 auto;
+      min-width: 64px;
+      text-align: right;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--md-on-surface-variant);
+      user-select: text;
+    }
+    .slider-row + .slider-row {
+      border-top: 1px solid var(--md-outline-variant);
+      margin-top: 10px;
+      padding-top: 16px;
+    }
+
     .path {
       font-size: 11.5px;
       color: var(--md-text-faint);
@@ -519,7 +561,7 @@
   <nav id="sidebar">
     <div class="brand">
       <div class="b-logo">
-        <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
+        <img src="assets/icon.png" srcset="assets/icon-26.png 1x, assets/icon-39.png 1.5x, assets/icon-52.png 2x" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
       </div>
       <div>
         <div class="b-name">Zirconium</div>
@@ -631,6 +673,58 @@
         <p class="field-hint" style="margin-top: 8px" data-t="appearance.paletteHint"></p>
       </div>
 
+      <!-- Дизайн: скругление, блик, масштаб, анимации, шрифт -->
+      <div class="md3-card">
+        <div style="font-weight: 600; font-size: 14px; margin-bottom: 4px" data-t="appearance.design"></div>
+        <p class="section-hint" data-t="appearance.designHint"></p>
+
+        <div class="slider-row">
+          <div>
+            <div class="s-title" data-t="appearance.radius"></div>
+            <div class="s-hint" data-t="appearance.radiusHint"></div>
+          </div>
+          <div class="slider-line">
+            <input type="range" id="radius-slider" min="0" max="24" step="1" />
+            <span class="slider-value" id="radius-value">16 px</span>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div>
+            <div class="s-title" data-t="appearance.glass"></div>
+            <div class="s-hint" data-t="appearance.glassHint"></div>
+          </div>
+          <div class="slider-line">
+            <input type="range" id="glass-slider" min="0" max="25" step="1" />
+            <span class="slider-value" id="glass-value">6%</span>
+          </div>
+        </div>
+
+        <div class="slider-row">
+          <div>
+            <div class="s-title" data-t="appearance.scale"></div>
+            <div class="s-hint" data-t="appearance.scaleHint"></div>
+          </div>
+          <div class="slider-line">
+            <input type="range" id="scale-slider" min="85" max="115" step="5" />
+            <span class="slider-value" id="scale-value">100%</span>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top: 14px">
+          <select class="md3-input" id="font-select" style="max-width: 320px"></select>
+          <p class="field-hint" data-t="appearance.fontHint"></p>
+        </div>
+
+        <div class="switch-row" style="margin-top: 12px">
+          <div>
+            <div class="s-title" data-t="appearance.animations"></div>
+            <div class="s-hint" data-t="appearance.animationsHint"></div>
+          </div>
+          <div class="md3-switch" id="anim-switch"></div>
+        </div>
+      </div>
+
       <!-- Анимированные фигуры + панель закладок + стартовая страница + виджеты -->
       <div class="md3-card">
         <div class="switch-row" style="margin-bottom: 10px">
@@ -688,6 +782,13 @@
             <div class="s-hint" data-t="startpage.widgetTasksHint"></div>
           </div>
           <div class="md3-switch" id="w-tasks-switch"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="startpage.widgetRss"></div>
+            <div class="s-hint" data-t="startpage.widgetRssHint"></div>
+          </div>
+          <div class="md3-switch" id="w-rss-switch"></div>
         </div>
         <div class="field" style="margin-top: 12px">
           <input class="md3-input" id="bg-image" placeholder="https://… (URL картинки)" spellcheck="false" />
@@ -1099,6 +1200,69 @@
         box.appendChild(custom);
       }
 
+      // ---------- Дизайн: скругление / блик / масштаб / анимации / шрифт ----------
+      const FONTS = ['default', 'system', 'arial', 'verdana', 'georgia', 'times', 'mono'];
+      const FONT_KEYS = {
+        default: 'appearance.fontDefault',
+        system: 'appearance.fontSystem',
+        arial: 'appearance.fontArial',
+        verdana: 'appearance.fontVerdana',
+        georgia: 'appearance.fontGeorgia',
+        times: 'appearance.fontTimes',
+        mono: 'appearance.fontMono',
+      };
+      let designTimer = null;
+      function designPatch(part) {
+        // ползунок двигается часто — сохраняем с лёгким дебаунсом
+        clearTimeout(designTimer);
+        designTimer = setTimeout(() => patch(part), 220);
+      }
+      function renderDesign() {
+        const radiusSlider = $('radius-slider');
+        const radius = Number.isFinite(Number(s.radius)) ? Math.round(Number(s.radius)) : 16;
+        radiusSlider.value = radius;
+        $('radius-value').textContent = radius === 0 ? t('appearance.radiusNone') : `${radius} px`;
+        radiusSlider.oninput = () => {
+          const v = Number(radiusSlider.value);
+          $('radius-value').textContent = v === 0 ? t('appearance.radiusNone') : `${v} px`;
+          designPatch({ radius: v });
+        };
+
+        const glassSlider = $('glass-slider');
+        const glass = Math.round((Number.isFinite(Number(s.glass)) ? Number(s.glass) : 0.06) * 100);
+        glassSlider.value = glass;
+        $('glass-value').textContent = `${glass}%`;
+        glassSlider.oninput = () => {
+          $('glass-value').textContent = `${glassSlider.value}%`;
+          designPatch({ glass: Number(glassSlider.value) / 100 });
+        };
+
+        const scaleSlider = $('scale-slider');
+        const scale = Math.round((Number.isFinite(Number(s.uiScale)) ? Number(s.uiScale) : 1) * 100);
+        scaleSlider.value = scale;
+        $('scale-value').textContent = `${scale}%`;
+        scaleSlider.oninput = () => {
+          $('scale-value').textContent = `${scaleSlider.value}%`;
+          designPatch({ uiScale: Number(scaleSlider.value) / 100 });
+        };
+
+        const fontSelect = $('font-select');
+        fontSelect.textContent = '';
+        for (const font of FONTS) {
+          const option = document.createElement('option');
+          option.value = font;
+          option.textContent = t(FONT_KEYS[font]);
+          fontSelect.appendChild(option);
+        }
+        fontSelect.value = FONTS.includes(s.uiFont) ? s.uiFont : 'default';
+        fontSelect.onchange = () => patch({ uiFont: fontSelect.value });
+
+        bindSwitch('anim-switch', () => s.uiAnimations !== false, (next) => {
+          s.uiAnimations = next;
+          patch({ uiAnimations: next });
+        });
+      }
+
       // ---------- Конструктор панели ----------
       const PANEL_BUTTONS = ['downloads', 'incognito', 'extensions', 'pip'];
       function renderPanelToggles() {
@@ -1279,7 +1443,7 @@
       });
 
       // ---------- Виджеты стартовой страницы ----------
-      const WIDGET_KEYS = ['weather', 'notes', 'topsites', 'tasks'];
+      const WIDGET_KEYS = ['weather', 'notes', 'topsites', 'tasks', 'rss'];
       function widgetSwitchId(key) {
         return `w-${key === 'topsites' ? 'topsites' : key}-switch`;
       }
@@ -1638,11 +1802,13 @@
           renderStyleCards();
           renderThemeMode();
           renderAccents();
+          renderDesign();
           renderPanelToggles();
           renderAdblock();
           renderLanguage();
           renderExtensions();
           $('shapes-switch').classList.toggle('on', s.mdShapes !== false);
+          $('anim-switch').classList.toggle('on', s.uiAnimations !== false);
           $('bm-switch').classList.toggle('on', !!s.showBookmarksBar);
           $('clock-switch').classList.toggle('on', s.newtabShowClock !== false);
           $('links-switch').classList.toggle('on', s.newtabShowLinks !== false);
@@ -1664,6 +1830,7 @@
       });
       bindSwitch('bm-switch', () => !!s.showBookmarksBar, (next) => patch({ showBookmarksBar: next }));
       renderAccents();
+      renderDesign();
       bindSwitch('clock-switch', () => s.newtabShowClock !== false, (next) => {
         s.newtabShowClock = next;
         patch({ newtabShowClock: next });

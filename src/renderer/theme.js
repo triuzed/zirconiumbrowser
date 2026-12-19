@@ -3,16 +3,24 @@
  * шапки (index.html), служебных страниц (newtab/settings/…) и
  * поповеров (меню ⋮, загрузки).
  *
- * Управляет тремя измерениями внешнего вида:
+ * Управляет измерениями внешнего вида:
  *   data-theme="dark|light"   — режим темы (с учётом «Как в системе»);
  *   data-style="md3|classic"  — Material Design 3 Expressive или
  *                              стандартный вид классического браузера;
  *   body.no-shapes            — анимированные фигуры MD3 Expressive
- *                              выключены (тумблер в настройках).
+ *                              выключены (тумблер в настройках);
+ *   body.no-anim              — все анимации/переходы интерфейса выключены.
  *
  * Палитры Material You задают полный набор акцентных переменных
  * (--md-primary, --md-on-primary, --md-primary-container,
  * --md-on-primary-container); свой цвет выводится из настроек accent.
+ *
+ * Дизайн-настройки (Настройки → Внешний вид → Дизайн):
+ *   --md-radius-card/--md-radius-small — скругление карточек/полей;
+ *   --md-glass   — стеклянный блик шапки (только в UI шапки);
+ *   --md-font    — шрифт интерфейса;
+ *   --md-zoom    — масштаб служебных страниц zirconium:// (только они:
+ *                  шапка и поповеры раскладываются в пикселях окна).
  *
  * Скрипт самодостаточен и работает в любом контексте:
  *   - интерфейс шапки и поповеры (preload.js): настройки приходят
@@ -105,6 +113,17 @@
     };
   }
 
+  // ---- Шрифты интерфейса (Настройки → Внешний вид → Шрифт) ----
+  var FONT_STACKS = {
+    default: "'Segoe UI', system-ui, -apple-system, sans-serif",
+    system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+    arial: 'Arial, Helvetica, sans-serif',
+    verdana: 'Verdana, Geneva, sans-serif',
+    georgia: "Georgia, 'Times New Roman', serif",
+    times: "'Times New Roman', Times, serif",
+    mono: "ui-monospace, Consolas, 'Courier New', monospace",
+  };
+
   // ---- Применение ----
 
   function apply(payload) {
@@ -116,6 +135,7 @@
     root.setAttribute('data-style', style);
     if (document.body) {
       document.body.classList.toggle('no-shapes', s.mdShapes === false);
+      document.body.classList.toggle('no-anim', s.uiAnimations === false);
     }
 
     // Палитра Material You (или свой акцентный цвет)
@@ -134,6 +154,35 @@
       values['--md-primary-container'] = custom.container;
       values['--md-on-primary-container'] = custom.onContainer;
     }
+
+    // ---- Дизайн-настройки ----
+    // Скругление: 0 = строго прямоугольные карточки и поля.
+    var radius = Number(s.radius);
+    if (!isFinite(radius)) radius = 16;
+    radius = Math.max(0, Math.min(24, Math.round(radius)));
+    values['--md-radius-card'] = radius + 'px';
+    values['--md-radius-small'] = Math.max(0, radius - 4) + 'px';
+
+    // Стеклянный блик шапки (потребляется в style.css — фон самого #header;
+    // оверлей ::after над drag-зоной шапки на Windows расширял область
+    // перетаскивания и «убивал» клики по всей шапке — поэтому только фон).
+    var glass = Number(s.glass);
+    if (!isFinite(glass)) glass = 0.06;
+    glass = Math.max(0, Math.min(0.25, glass));
+    values['--zr-glass'] = glass;
+    values['--zr-glass-soft'] = Math.round(glass * 0.35 * 1000) / 1000;
+
+    // Шрифт интерфейса.
+    values['--md-font'] = FONT_STACKS[s.uiFont] || FONT_STACKS.default;
+
+    // Масштаб — ТОЛЬКО для служебных страниц zirconium:// (не шапка и
+    // не поповеры: их геометрию в пикселях окна считает main-процесс).
+    if (location.protocol === 'zirconium:') {
+      var scale = Number(s.uiScale);
+      if (!isFinite(scale)) scale = 1;
+      values['--md-zoom'] = Math.max(0.85, Math.min(1.15, scale));
+    }
+
     for (var key in values) {
       root.style.setProperty(key, values[key]);
     }

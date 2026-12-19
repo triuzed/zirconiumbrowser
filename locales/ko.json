@@ -145,7 +145,7 @@
     "themeBlue": "블루",
     "accent": "강조 색상",
     "radius": "모서리 둥글기",
-    "glass": "헤더 글래스 반짝임",
+    "glass": "도구 모음 광택",
     "preview": "버튼은 이렇게 표시됩니다",
     "style": "인터페이스 스타일",
     "styleMd3": "Material Design 3 Expressive",
@@ -165,7 +165,24 @@
     "palettePurple": "퍼플",
     "paletteAmber": "앰버",
     "shapes": "Material 3 Expressive 애니메이션 도형",
-    "shapesHint": "시작 페이지의 모핑 도형과 아이콘 컨테이너"
+    "shapesHint": "시작 페이지의 모핑 도형과 아이콘 컨테이너",
+    "design": "디자인",
+    "designHint": "모서리 둥글기, 광택, 배율, 애니메이션, 글꼴 — 즉시 적용",
+    "radiusHint": "0 — 완전한 직각",
+    "radiusNone": "직각",
+    "glassHint": "브라우저 상단 도구 모음의 반사광",
+    "scale": "페이지 배율",
+    "scaleHint": "설정, 기록, 시작 페이지 크기",
+    "animations": "인터페이스 애니메이션",
+    "animationsHint": "전환과 도형; 끄면 정적인 모습",
+    "fontHint": "내장 페이지와 패널의 글꼴",
+    "fontDefault": "기본값 (Segoe UI)",
+    "fontSystem": "시스템",
+    "fontArial": "Arial",
+    "fontVerdana": "Verdana",
+    "fontGeorgia": "Georgia",
+    "fontTimes": "Times New Roman",
+    "fontMono": "고정 폭"
   },
   "startpage": {
     "title": "시작 페이지",
@@ -187,7 +204,9 @@
     "widgetTopSites": "자주 가는 사이트 위젯",
     "widgetTopSitesHint": "방문 기록에서 자주 간 사이트",
     "widgetTasks": "할 일 위젯",
-    "widgetTasksHint": "간단한 할 일 목록"
+    "widgetTasksHint": "간단한 할 일 목록",
+    "widgetRss": "RSS 뉴스 위젯",
+    "widgetRssHint": "구독 피드의 최신 헤드라인; 피드는 위젯에서 추가"
   },
   "panel": {
     "title": "패널 빌더",
@@ -370,7 +389,20 @@
     "feelsLike": "체감",
     "wind": "바람",
     "windUnit": "km/h",
-    "visits": "{count}회"
+    "visits": "{count}회",
+    "rss": "RSS 뉴스",
+    "rssNoFeeds": "첫 피드를 추가하세요 — 위젯 머리글의 ≡ 버튼",
+    "rssEmpty": "아직 뉴스가 없습니다 — 자동으로 새로 고침됩니다",
+    "rssHint": "피드 또는 사이트 주소를 붙여넣으세요",
+    "rssAddPlaceholder": "피드 또는 사이트 주소",
+    "rssAdd": "피드 추가",
+    "rssRefresh": "뉴스 새로 고침",
+    "rssFeeds": "피드 관리",
+    "rssAdded": "피드가 추가되었습니다",
+    "rssExists": "이 피드는 이미 추가되어 있습니다",
+    "rssLimit": "피드가 너무 많습니다 (최대 20)",
+    "rssNotFound": "이 주소에서 피드를 찾을 수 없습니다",
+    "rssJustNow": "방금"
   },
   "weather": {
     "clear": "맑음",

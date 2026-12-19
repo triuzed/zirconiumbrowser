@@ -66,8 +66,7 @@
 
     /* Морфинг-фигура Material 3 Expressive: плавно вращающийся и
        деформирующийся мягкий клевер/сквиркл за логотипом в акцентном
-       цвете с низкой прозрачностью. Отключается тумблером (body.no-shapes)
-       и в классическом стиле (data-style=classic). */
+       цвете с низкой прозрачностью. */
     .morph-blob {
       position: absolute;
       inset: -14px;
@@ -307,16 +306,13 @@
     .widget {
       min-height: 172px;
       padding: 16px 18px;
-      border-radius: 16px;
+      border-radius: var(--md-radius-card, 16px);
       background: var(--md-surface-container);
       border: 1px solid var(--md-outline-variant);
       display: flex;
       flex-direction: column;
       gap: 12px;
       text-align: left;
-    }
-    html[data-style='classic'] .widget {
-      border-radius: 8px;
     }
     .w-head {
       display: flex;
@@ -423,7 +419,7 @@
       min-height: 40px;
       padding: 0 8px;
       border: none;
-      border-radius: 12px;
+      border-radius: var(--md-radius-small, 12px);
       background: transparent;
       color: var(--md-on-surface);
       text-align: left;
@@ -484,7 +480,7 @@
       max-height: 280px;
       padding: 12px 14px;
       border: 1px solid var(--md-outline-variant);
-      border-radius: 12px;
+      border-radius: var(--md-radius-small, 12px);
       background: var(--md-surface-container-high);
       color: var(--md-on-surface);
       font: 13px/1.55 'Segoe UI', system-ui, sans-serif;
@@ -590,6 +586,155 @@
       color: var(--md-error);
     }
 
+    /* RSS-новости */
+    .w-rss-manage,
+    .w-rss-refresh {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--md-text-faint);
+      display: grid;
+      place-items: center;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .w-rss-manage:hover,
+    .w-rss-refresh:hover {
+      background: var(--md-hover);
+      color: var(--md-on-surface);
+    }
+    .w-rss-feeds {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border: 1px dashed var(--md-outline-variant);
+      border-radius: var(--md-radius-small, 12px);
+    }
+    .w-rss-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .w-rss-chips:not(:empty) + .w-rss-hint {
+      display: none;
+    }
+    .w-rss-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 4px 0 10px;
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font-size: 11.5px;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+    .w-rss-chip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-rss-chip button {
+      flex: 0 0 auto;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--md-text-faint);
+      font-size: 13px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+    .w-rss-chip button:hover {
+      color: var(--md-error);
+    }
+    .w-rss-add {
+      display: flex;
+      gap: 8px;
+    }
+    .w-rss-add input {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      padding: 0 12px;
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font-size: 12px;
+      outline: none;
+      user-select: text;
+    }
+    .w-rss-add input:focus {
+      border-color: var(--md-primary);
+    }
+    .w-rss-add button {
+      flex: 0 0 auto;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      font-size: 16px;
+      display: grid;
+      place-items: center;
+    }
+    .w-rss-add button:hover {
+      opacity: 0.92;
+    }
+    .w-rss-add button:disabled {
+      opacity: 0.5;
+    }
+    .w-rss-list {
+      flex: 1;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+    .w-rss-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      width: 100%;
+      padding: 7px 8px;
+      border: none;
+      border-radius: var(--md-radius-small, 12px);
+      background: transparent;
+      color: var(--md-on-surface);
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .w-rss-item:hover {
+      background: var(--md-hover);
+    }
+    .w-rss-mid {
+      flex: 1;
+      min-width: 0;
+    }
+    .w-rss-title {
+      font-size: 12.5px;
+      line-height: 1.35;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .w-rss-meta {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--md-text-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .hint {
       margin: 2px 0 0;
       font-size: 13px;
@@ -605,7 +750,10 @@
 <body>
   <main>
     <!-- Логотип Zirconium (настоящий icon.png; в Инкогнито — incognito.png)
-         + морфинг-фигура MD3 Expressive за ним -->
+         + морфинг-фигура MD3 Expressive за ним. В srcset — заранее
+         просэмплированные LANCZOS-варианты под devicePixelRatio:
+         без них Chromium даунскейлит 512px растровую без мип-уровней,
+         и лого выглядит «зашакаленным». -->
     <div class="logo-wrap">
       <svg class="morph-blob" viewBox="0 0 200 200" aria-hidden="true">
         <path>
@@ -619,7 +767,9 @@
                     M 100.0 18.0 C 119.3 18.0 144.3 28.4 158.0 42.0 C 171.6 55.7 182.0 80.7 182.0 100.0 C 182.0 119.3 171.6 144.3 158.0 158.0 C 144.3 171.6 119.3 182.0 100.0 182.0 C 80.7 182.0 55.7 171.6 42.0 158.0 C 28.4 144.3 18.0 119.3 18.0 100.0 C 18.0 80.7 28.4 55.7 42.0 42.0 C 55.7 28.4 80.7 18.0 100.0 18.0 Z" />
         </path>
       </svg>
-      <img class="logo" id="logo" src="assets/icon.png" alt="Zirconium" />
+      <img class="logo" id="logo" src="assets/icon.png"
+           srcset="assets/icon-88.png 1x, assets/icon-132.png 1.5x, assets/icon-176.png 2x"
+           alt="Zirconium" />
     </div>
 
     <div id="clock-wrap" class="hidden">
@@ -686,6 +836,28 @@
         </div>
         <div class="w-list" id="w-tasks-list"></div>
       </section>
+
+      <section class="widget" id="widget-rss">
+        <div class="w-head">
+          <span class="w-title" id="w-rss-title">Новости RSS</span>
+          <button class="w-rss-refresh" id="w-rss-refresh-btn" type="button" title="Обновить">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 11.5a8 8 0 1 0-2.34 6.36"/><polyline points="20 5 20 11.5 13.5 11.5"/></svg>
+          </button>
+          <button class="w-rss-manage" id="w-rss-manage-btn" type="button" title="Ленты">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>
+          </button>
+        </div>
+        <div class="w-rss-feeds hidden" id="w-rss-feeds">
+          <div class="w-rss-chips" id="w-rss-chips"></div>
+          <p class="w-empty" id="w-rss-hint"></p>
+          <div class="w-rss-add">
+            <input id="w-rss-input" type="text" spellcheck="false" />
+            <button id="w-rss-add-btn" type="button">+</button>
+          </div>
+        </div>
+        <div class="w-rss-list" id="w-rss-list"></div>
+        <div class="w-empty hidden" id="w-rss-empty"></div>
+      </section>
     </div>
 
     <p class="hint" id="hint">По-настоящему ваш браузер</p>
@@ -720,8 +892,13 @@
       const $ = (id) => document.getElementById(id);
       const isIncognito = new URLSearchParams(location.search).get('incognito') === '1';
       document.body.classList.toggle('incognito', isIncognito);
-      // В окне Инкогнито — фирменный знак Инкогнито (build/incognito.png)
-      if (isIncognito) $('logo').src = 'assets/incognito.png';
+      // В окне Инкогнито — фирменный знак Инкогнито (assets/incognito.png);
+      // srcset-варианты переключаем вместе с src
+      if (isIncognito) {
+        $('logo').src = 'assets/incognito.png';
+        $('logo').srcset =
+          'assets/incognito-88.png 1x, assets/incognito-132.png 1.5x, assets/incognito-176.png 2x';
+      }
 
       const bridge = window.zirconium;
       let cfg = null;
@@ -960,14 +1137,15 @@
         return conf[name] !== false;
       };
 
+      const WIDGET_NAMES = ['weather', 'topsites', 'notes', 'tasks', 'rss'];
+
       function applyWidgetVisibility() {
-        const any = !isIncognito && ['weather', 'topsites', 'notes', 'tasks'].some(widgetEnabled);
+        const any = !isIncognito && WIDGET_NAMES.some(widgetEnabled);
         $('widgets').classList.toggle('hidden', !any);
         if (isIncognito || !any) return;
-        $('widget-weather').classList.toggle('hidden', !widgetEnabled('weather'));
-        $('widget-topsites').classList.toggle('hidden', !widgetEnabled('topsites'));
-        $('widget-notes').classList.toggle('hidden', !widgetEnabled('notes'));
-        $('widget-tasks').classList.toggle('hidden', !widgetEnabled('tasks'));
+        for (const name of WIDGET_NAMES) {
+          $('widget-' + name).classList.toggle('hidden', !widgetEnabled(name));
+        }
       }
 
       function translateWidgets() {
@@ -975,11 +1153,18 @@
         $('w-topsites-title').textContent = t('widgets.topSites');
         $('w-notes-title').textContent = t('widgets.notes');
         $('w-tasks-title').textContent = t('widgets.tasks');
+        $('w-rss-title').textContent = t('widgets.rss');
         $('w-notes-saved').textContent = t('widgets.saved');
         $('w-notes').placeholder = t('widgets.notesPlaceholder');
         $('w-task-input').placeholder = t('widgets.tasksPlaceholder');
         $('w-city-input').placeholder = t('widgets.cityPlaceholder');
         $('w-topsites-empty').textContent = t('widgets.topSitesEmpty');
+        $('w-rss-empty').textContent = t('widgets.rssEmpty');
+        $('w-rss-hint').textContent = t('widgets.rssHint');
+        $('w-rss-input').placeholder = t('widgets.rssAddPlaceholder');
+        $('w-rss-add-btn').title = t('widgets.rssAdd');
+        $('w-rss-refresh-btn').title = t('widgets.rssRefresh');
+        $('w-rss-manage-btn').title = t('widgets.rssFeeds');
       }
 
       // ---------- Погода: open-meteo (без ключей API), город настраивается ----------
@@ -1229,6 +1414,170 @@
         });
       }
 
+      // ---------- RSS-новости (ленты настраиваются в виджете) ----------
+      let rssData = { feeds: [], items: [], updatedAt: 0 };
+
+      function fmtAgo(ts) {
+        if (!ts) return '';
+        const min = Math.floor((Date.now() - ts) / 60000);
+        try {
+          if (min < 1) return t('widgets.rssJustNow');
+          const rtf = new Intl.RelativeTimeFormat(locale.lang || 'en', { numeric: 'auto' });
+          if (min < 60) return rtf.format(-min, 'minute');
+          const hours = Math.floor(min / 60);
+          if (hours < 24) return rtf.format(-hours, 'hour');
+          return rtf.format(-Math.floor(hours / 24), 'day');
+        } catch {
+          return new Date(ts).toLocaleDateString();
+        }
+      }
+
+      function renderRss() {
+        const box = $('w-rss-list');
+        box.textContent = '';
+        const visible = (rssData.items || []).slice(0, 8);
+        const empty = $('w-rss-empty');
+        if (!rssData.feeds || !rssData.feeds.length) {
+          empty.textContent = t('widgets.rssNoFeeds');
+          empty.classList.remove('hidden');
+          return;
+        }
+        if (!visible.length) {
+          empty.textContent = t('widgets.rssEmpty');
+          empty.classList.remove('hidden');
+          return;
+        }
+        empty.classList.add('hidden');
+        for (const item of visible) {
+          const row = document.createElement('button');
+          row.className = 'w-rss-item';
+          row.type = 'button';
+          const ico = document.createElement('span');
+          ico.className = 'w-row-ico';
+          const img = document.createElement('img');
+          img.src = faviconOf(item.link);
+          img.alt = '';
+          img.loading = 'lazy';
+          img.addEventListener('error', () => {
+            ico.innerHTML = GLOBE_SVG;
+          });
+          ico.appendChild(img);
+          const mid = document.createElement('span');
+          mid.className = 'w-rss-mid';
+          const title = document.createElement('span');
+          title.className = 'w-rss-title';
+          title.textContent = item.title || item.link;
+          const meta = document.createElement('span');
+          meta.className = 'w-rss-meta';
+          meta.textContent = `${(item.feedTitle || '').slice(0, 24)} · ${fmtAgo(item.ts)}`;
+          mid.append(title, meta);
+          row.append(ico, mid);
+          row.addEventListener('click', () => {
+            location.href = item.link;
+          });
+          box.appendChild(row);
+        }
+      }
+
+      function renderRssFeeds() {
+        const chips = $('w-rss-chips');
+        chips.textContent = '';
+        for (const feed of rssData.feeds || []) {
+          const chip = document.createElement('span');
+          chip.className = 'w-rss-chip';
+          const text = document.createElement('span');
+          text.textContent = feed.title || feed.url;
+          text.title = feed.url;
+          const x = document.createElement('button');
+          x.type = 'button';
+          x.textContent = '×';
+          x.title = t('common.delete');
+          x.addEventListener('click', async () => {
+            try {
+              await bridge.rssFeedRemove(feed.id);
+            } catch {
+              /* список обновится событием */
+            }
+          });
+          chip.append(text, x);
+          chips.appendChild(chip);
+        }
+      }
+
+      function applyRss(data) {
+        rssData = {
+          feeds: (data && data.feeds) || [],
+          items: (data && data.items) || [],
+          updatedAt: (data && data.updatedAt) || 0,
+        };
+        renderRss();
+        renderRssFeeds();
+      }
+
+      function initRss() {
+        $('w-rss-manage-btn').addEventListener('click', () => {
+          $('w-rss-feeds').classList.toggle('hidden');
+        });
+        $('w-rss-refresh-btn').addEventListener('click', async () => {
+          if (!bridge || !bridge.rssRefresh) return;
+          try {
+            const res = await bridge.rssRefresh();
+            if (res && res.ok) applyRss(res);
+          } catch {
+            /* сеть — попробуем позже */
+          }
+        });
+
+        const addFeed = async () => {
+          const input = $('w-rss-input');
+          const query = input.value.trim();
+          if (!query || !bridge || !bridge.rssFeedAdd) return;
+          const btn = $('w-rss-add-btn');
+          btn.disabled = true;
+          input.disabled = true;
+          try {
+            const res = await bridge.rssFeedAdd(query);
+            if (res && res.ok) {
+              input.value = '';
+              $('w-rss-hint').textContent = t('widgets.rssAdded');
+            } else {
+              const code = res && res.error;
+              const key =
+                code === 'exists'
+                  ? 'widgets.rssExists'
+                  : code === 'limit'
+                    ? 'widgets.rssLimit'
+                    : 'widgets.rssNotFound';
+              $('w-rss-hint').textContent = t(key);
+            }
+          } catch {
+            $('w-rss-hint').textContent = t('widgets.rssNotFound');
+          } finally {
+            btn.disabled = false;
+            input.disabled = false;
+            input.focus();
+          }
+        };
+        $('w-rss-add-btn').addEventListener('click', addFeed);
+        $('w-rss-input').addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') addFeed();
+        });
+
+        if (bridge && bridge.rssGet) {
+          bridge
+            .rssGet()
+            .then((res) => {
+              if (res && res.ok) applyRss(res);
+            })
+            .catch(() => {});
+        }
+        if (bridge && bridge.onRss) {
+          bridge.onRss((payload) => {
+            if (payload && payload.ok !== false) applyRss(payload);
+          });
+        }
+      }
+
       async function initWidgets() {
         translateWidgets();
         applyWidgetVisibility();
@@ -1261,6 +1610,7 @@
 
         initNotes();
         initTasks();
+        initRss();
         renderTasks();
         loadWeather(false);
         setInterval(() => loadWeather(false), 30 * 60 * 1000); // раз в 30 минут

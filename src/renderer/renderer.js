@@ -26,7 +26,11 @@ const zr = window.zirconium;
 const isIncognito = new URLSearchParams(location.search).get('incognito') === '1';
 document.body.classList.toggle('incognito', isIncognito);
 document.getElementById('incognito-badge').classList.toggle('hidden', !isIncognito);
-document.getElementById('logo-img').src = isIncognito ? 'assets/incognito.png' : 'assets/icon.png';
+const logoImg = document.getElementById('logo-img');
+logoImg.src = isIncognito ? 'assets/incognito.png' : 'assets/icon.png';
+logoImg.srcset = isIncognito
+  ? 'assets/incognito-22.png 1x, assets/incognito-33.png 1.5x, assets/incognito-44.png 2x'
+  : 'assets/icon-22.png 1x, assets/icon-33.png 1.5x, assets/icon-44.png 2x';
 setState({ isIncognito });
 
 // ---- применение внешнего вида (общее с theme.js) ----

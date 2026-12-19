@@ -124,12 +124,14 @@ function createWindow({ isIncognito = false } = {}) {
       // Интерфейс всех окон живёт в постоянной сессии — так же, как страницы:
       // единый набор протоколов и cookies для служебных запросов интерфейса.
       partition: MAIN_PARTITION,
-      // без белой вспышки при открытии окна (цвет под тему/стиль)
-      backgroundColor: chromeColor(isIncognito),
     },
   });
+  // Без белой вспышки при открытии окна (цвет под тему/стиль).
+  // Electron 45: работает только view.setBackgroundColor — параметр
+  // webPreferences.backgroundColor видами игнорируется, а устаревший
+  // webContents.setBackgroundColor удалён.
   try {
-    record.uiView.webContents.setBackgroundColor(chromeColor(isIncognito));
+    record.uiView.setBackgroundColor(chromeColor(isIncognito));
   } catch {
     /* цвет не критичен */
   }
