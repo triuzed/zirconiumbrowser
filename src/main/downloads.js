@@ -26,6 +26,7 @@ const { app, dialog, shell, BrowserWindow } = require('electron');
 const wm = require('./window-manager');
 const settings = require('./settings');
 const popover = require('./popover');
+const notifications = require('./notifications');
 
 const HISTORY_LIMIT = 500;
 const POPOVER_W = 400;
@@ -35,6 +36,17 @@ const records = new Map(); // id -> активная загрузка (с item)
 let history = []; // завершённые/отменённые записи
 let historyFile = null;
 let ringThrottle = null;
+
+// webContents.id -> следующий download этого содержимого должен показать
+// диалог «Сохранить как» (запрос из контекстного меню: ссылка/картинка/медиа).
+const saveAsRequests = new Set();
+
+/** «Сохранить ссылку/изображение как…» из контекстного меню страницы. */
+function requestSaveAsFor(webContentsId) {
+  saveAsRequests.add(webContentsId);
+  // страховка: если скачивание так и не началось, запрос не висит вечно
+  setTimeout(() => saveAsRequests.delete(webContentsId), 15000);
+}
 
 // ---------- история ----------
 
@@ -122,7 +134,10 @@ function hookSession(targetSession) {
     if (winId == null) return;
 
     let savePath;
-    if (settings.get().downloadsAlwaysAsk) {
+    const wantSaveAs =
+      settings.get().downloadsAlwaysAsk ||
+      (webContents && saveAsRequests.delete(webContents.id)); // контекст-меню «Сохранить как»
+    if (wantSaveAs) {
       const win = BrowserWindow.fromId(winId);
       const chosen = await dialog.showSaveDialog(win, {
         defaultPath: path.join(downloadsDir(), item.getFilename()),
@@ -174,6 +189,10 @@ function hookSession(targetSession) {
       pushHistory(entry);
       broadcastRing();
       console.log(`[zirconium] downloads: ${entry.filename} — ${entry.state}`);
+      // Фирменное уведомление о завершении (отменённые пользователем молчим)
+      if (state === 'completed' || state === 'interrupted') {
+        notifications.notifyDownload(winId, { filename: entry.filename, state });
+      }
     });
 
     // Панель загрузок выезжает сама (если не отключено в настройках)
@@ -388,6 +407,7 @@ function init(mainSession) {
 module.exports = {
   init,
   hookSession,
+  requestSaveAsFor,
   itemsFor,
   allHistory,
   clearHistory,

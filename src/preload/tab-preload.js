@@ -4,9 +4,9 @@
  * TabPreload — мост для страниц вкладок.
  *
  * 1. Служебные страницы (zirconium://newtab, zirconium://settings,
- *    zirconium://vpn, zirconium://downloads, zirconium://netlog):
+ *    zirconium://downloads, zirconium://history, zirconium://netlog):
  *    конфигурация браузера, словарь локализации, менеджеры
- *    паролей/расширений/обновлений/VPN/загрузок/скриптов
+ *    паролей/расширений/обновлений/виджетов/загрузок/скриптов
  *    (main проверяет origin отправителя).
  * 2. Любая страница: перехват отправки форм входа
  *    (<input type="password">) и автозаполнение сохранённых паролей;
@@ -21,7 +21,7 @@
 
 const { contextBridge, ipcRenderer, webUtils } = require('electron');
 
-let info = { name: 'Zirconium', version: '1.0.0-rc.1' };
+let info = { name: 'Zirconium', version: '1.0.1' };
 try {
   const received = ipcRenderer.sendSync('zr:browser-info');
   if (received) info = received;
@@ -208,6 +208,21 @@ function setupMedia() {
   report();
 }
 
+// Захват курсора сайтом (Pointer Lock API — игры, редакторы, карты):
+// сообщаем в main — он показывает тутор «Esc вернёт курсор».
+function setupPointerLock() {
+  document.addEventListener('pointerlockchange', () => {
+    try {
+      ipcRenderer.send('zr:page-event', {
+        name: 'pointerlock',
+        payload: { locked: !!document.pointerLockElement },
+      });
+    } catch {
+      /* страница закрывается */
+    }
+  });
+}
+
 // «Картинка в картинке»: плавающее окно поверх всех окон.
 function setupPip() {
   ipcRenderer.on('zr:pip', () => {
@@ -232,6 +247,7 @@ if (!window.zirconiumNoCapture) {
     setupSubmitCapture();
     setupAutofill();
     setupMedia();
+    setupPointerLock();
     setupPip();
   } catch {
     /* страница без DOM (about:blank) — не страшно */
@@ -299,20 +315,6 @@ contextBridge.exposeInMainWorld('zirconium', {
     return () => ipcRenderer.off('zr:settings', listener);
   },
 
-  // ---- VPN (zirconium://vpn + поповер из шапки) ----
-  vpnLoad: (url) => ipcRenderer.invoke('zr:vpn-load', { url }),
-  vpnConnect: (id) => ipcRenderer.invoke('zr:vpn-connect', { id }),
-  vpnConnectManual: ({ scheme, host, port, user, pass }) =>
-    ipcRenderer.invoke('zr:vpn-connect-manual', { scheme, host, port, user, pass }),
-  vpnDisconnect: () => ipcRenderer.invoke('zr:vpn-disconnect'),
-  vpnPing: (id) => ipcRenderer.invoke('zr:vpn-ping', { id }),
-  vpnSetSmart: (enabled, domains) => ipcRenderer.invoke('zr:vpn-set-smart', { enabled, domains }),
-  onVpnState: (callback) => {
-    const listener = (_e, payload) => callback(payload);
-    ipcRenderer.on('zr:vpn-state', listener);
-    return () => ipcRenderer.off('zr:vpn-state', listener);
-  },
-
   // ---- Загрузки (zirconium://downloads + поповер) ----
   downloadsPage: () => ipcRenderer.invoke('zr:downloads-page'),
   downloadsUi: (action, id) => ipcRenderer.send('zr:downloads-ui', { action, id }),
@@ -324,9 +326,19 @@ contextBridge.exposeInMainWorld('zirconium', {
   quickLinksSave: (link) => ipcRenderer.invoke('zr:quicklinks-save', { link }),
   quickLinksDelete: (id) => ipcRenderer.invoke('zr:quicklinks-delete', { id }),
 
+  // ---- Виджеты стартовой страницы (zirconium://newtab) ----
+  widgetsGet: () => ipcRenderer.invoke('zr:widgets-get'),
+  widgetsSave: (patch) => ipcRenderer.invoke('zr:widgets-save', { patch }),
+  onWidgets: (callback) => {
+    const listener = (_e, payload) => callback(payload);
+    ipcRenderer.on('zr:widgets', listener);
+    return () => ipcRenderer.off('zr:widgets', listener);
+  },
+
   // ---- История посещений (zirconium://history) ----
   historyList: (filter) => ipcRenderer.invoke('zr:history-list', { filter }),
   historyClear: () => ipcRenderer.invoke('zr:history-clear'),
+  historyRemove: (id) => ipcRenderer.invoke('zr:history-remove', { id }),
 
   // ---- Очистка данных браузера (Настройки → Приватность) ----
   clearBrowsingData: (options) => ipcRenderer.invoke('zr:clear-data', options),

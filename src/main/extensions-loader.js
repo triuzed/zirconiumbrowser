@@ -11,6 +11,14 @@
  *   - установка из .zip / .crx перетаскиванием в настройки — архив
  *     распаковывается в /extensions и подгружается сразу, без перезапуска.
  *
+ * ВАЖНО (фикс «ENOTDIR, not a directory»): расширения живут в
+ * userData/extensions — реальном каталоге на диске. Раньше путь был
+ * <приложение>/extensions, а в упакованной сборке это внутри app.asar,
+ * который ЯВЛЯЕТСЯ ФАЙЛОМ: mkdirSync/readdirSync падали с ENOTDIR.
+ * Теперь каталог создаётся в userData (всегда доступен для записи и в
+ * dev-, и в packaged-сборке), а при первом запуске туда переезжают
+ * расширения из старого места, если они там были.
+ *
  * Из manifest.json достаём имя, версию, описание, лучшую иконку
  * (icons["256"]/["128"]/… или action.default_icon, конвертируем в data URL)
  * и action.default_popup (MV3) / browser_action.default_popup (MV2).
@@ -27,7 +35,17 @@ const { app } = require('electron');
 const wm = require('./window-manager');
 const { extractArchive, readManifestFromArchive } = require('./zip');
 
-const EXTENSIONS_DIR = path.join(__dirname, '..', '..', 'extensions');
+// Каталог расширений — в userData (НЕ внутри приложения!). В упакованной
+// сборке app.asar — это файл, и попытка создать папку внутри него даёт
+// ту самую ошибку «ENOTDIR, not a directory». app.setPath('userData')
+// вызывается в main.js ДО require всех модулей, так что путь уже верный.
+const EXTENSIONS_DIR = path.join(app.getPath('userData'), 'extensions');
+
+// Старое место расширений (папка приложения). В dev-сборке там могли
+// остаться установленные расширения — переезжают в userData при старте.
+// В packaged-сборке путь лежит внутри app.asar; fs его «видит» (Electron
+// патчит fs), но записывать туда нельзя — миграция просто не найдёт папок.
+const LEGACY_DIR = path.join(__dirname, '..', '..', 'extensions');
 
 const ICON_SIZES = ['256', '128', '96', '64', '48', '32', '16']; // порядок качества
 const MIME = {
@@ -40,6 +58,80 @@ const MIME = {
 
 let targetSession = null;
 let meta = []; // [{ id, dir, name, version, description, icon, popupPath, enabled }]
+
+// ---------- каталог расширений (создание + самолечение) ----------
+
+/**
+ * Гарантирует, что EXTENSIONS_DIR — существующий КАТАЛОГ.
+ *
+ * Самолечение «папка оказалась файлом»: если по пути лежит обычный файл
+ * (остаток старой сборки или последствие сбоя), он переименовывается в
+ * extensions.bak-<время>, а на его месте создаётся каталог. Именно это
+ * состояние вызывало «ENOTDIR, not a directory» при установке расширений.
+ */
+function ensureExtensionsDir() {
+  try {
+    const stat = fs.statSync(EXTENSIONS_DIR);
+    if (!stat.isDirectory()) {
+      const backup = `${EXTENSIONS_DIR}.bak-${Date.now()}`;
+      try {
+        fs.renameSync(EXTENSIONS_DIR, backup);
+        console.warn(`[zirconium] extensions: вместо папки был файл — переименован в ${path.basename(backup)}`);
+      } catch {
+        // переименовать не вышло (файл залочен) — тогда удаляем
+        fs.rmSync(EXTENSIONS_DIR, { force: true });
+        console.warn('[zirconium] extensions: вместо папки был файл — файл удалён');
+      }
+      fs.mkdirSync(EXTENSIONS_DIR, { recursive: true });
+    }
+  } catch {
+    // пути не существует — создаём каталог
+    try {
+      fs.mkdirSync(EXTENSIONS_DIR, { recursive: true });
+    } catch (err) {
+      console.warn(`[zirconium] extensions: не удалось создать ${EXTENSIONS_DIR}: ${err.message}`);
+    }
+  }
+  return EXTENSIONS_DIR;
+}
+
+/**
+ * Разовая миграция расширений из старого места (папка приложения) в
+ * userData/extensions. Вызывается до загрузки; безопасна при повторных
+ * запусках: копируются только недостающие подпапки с manifest.json.
+ */
+function migrateLegacyDir() {
+  if (path.resolve(LEGACY_DIR) === path.resolve(EXTENSIONS_DIR)) return;
+  let entries;
+  try {
+    // в packaged-сборке LEGACY_DIR внутри app.asar: statSync проходит,
+    // но реальных папок расширений там обычно нет (пишут в userData)
+    const stat = fs.statSync(LEGACY_DIR);
+    if (!stat.isDirectory()) return;
+    entries = fs.readdirSync(LEGACY_DIR, { withFileTypes: true });
+  } catch {
+    return; // старого места нет — мигрировать нечего
+  }
+  ensureExtensionsDir();
+  let moved = 0;
+  for (const entry of entries) {
+    if (!entry.isDirectory()) continue;
+    const src = path.join(LEGACY_DIR, entry.name);
+    if (!fs.existsSync(path.join(src, 'manifest.json'))) continue;
+    const dest = path.join(EXTENSIONS_DIR, entry.name);
+    if (fs.existsSync(dest)) continue; // уже мигрировано
+    try {
+      fs.cpSync(src, dest, { recursive: true });
+      moved++;
+      console.log(`[zirconium] extensions: миграция «${entry.name}» -> ${EXTENSIONS_DIR}`);
+    } catch (err) {
+      console.warn(`[zirconium] extensions: миграция «${entry.name}» не удалась: ${err.message}`);
+    }
+  }
+  if (moved > 0) {
+    console.log(`[zirconium] extensions: перенесено расширений из старой папки: ${moved}`);
+  }
+}
 
 // ---------- состояние Вкл/Выкл (переживает перезапуск) ----------
 
@@ -138,11 +230,12 @@ function setSession(session) {
 async function loadExtensions() {
   if (!targetSession) return;
   meta = [];
-  if (app.isPackaged) {
-    console.log('[zirconium] extensions: упакованная сборка — загрузка пропущена');
-    return;
-  }
-  if (!fs.existsSync(EXTENSIONS_DIR)) fs.mkdirSync(EXTENSIONS_DIR, { recursive: true });
+  // Расширения живут в userData/extensions — это работает и в dev-, и в
+  // packaged-сборке (раньше в packaged загрузка пропускалась, а путь
+  // внутри app.asar давал ENOTDIR). Каталог создаём/лечим и переносим
+  // старое содержимое при первом запуске.
+  migrateLegacyDir();
+  ensureExtensionsDir();
 
   const disabled = readDisabledList();
   for (const dir of listExtensionDirs()) {
@@ -270,7 +363,7 @@ async function installFromArchive(archivePath) {
   const dirName = safeDirName(parsed.manifest.name);
   const tmpDir = path.join(EXTENSIONS_DIR, `.install-${crypto.randomUUID().slice(0, 8)}`);
   try {
-    fs.mkdirSync(EXTENSIONS_DIR, { recursive: true });
+    ensureExtensionsDir();
     fs.mkdirSync(tmpDir);
     extractArchive(buffer, tmpDir);
 
@@ -320,6 +413,12 @@ function broadcast() {
     const ui = record.uiView && record.uiView.webContents;
     if (ui && !ui.isDestroyed()) ui.send('zr:extensions', { items });
   }
+  // Открытый поповер расширений (кнопка-пазл) обновляется живьём.
+  try {
+    require('./popup-layer').broadcast('zr:extensions', { items });
+  } catch {
+    /* слой попапов ещё не инициализирован */
+  }
   // Открытая страница настроек обновляет свой список расширений.
   try {
     const tm = require('./tab-manager'); // лениво — без цикла на загрузке
@@ -331,6 +430,7 @@ function broadcast() {
 
 module.exports = {
   EXTENSIONS_DIR,
+  ensureDir: ensureExtensionsDir,
   setSession,
   loadExtensions,
   enableExtension,

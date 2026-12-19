@@ -631,7 +631,7 @@
         <p class="field-hint" style="margin-top: 8px" data-t="appearance.paletteHint"></p>
       </div>
 
-      <!-- Анимированные фигуры + панель закладок + стартовая страница -->
+      <!-- Анимированные фигуры + панель закладок + стартовая страница + виджеты -->
       <div class="md3-card">
         <div class="switch-row" style="margin-bottom: 10px">
           <div>
@@ -654,12 +654,40 @@
           </div>
           <div class="md3-switch" id="clock-switch"></div>
         </div>
-        <div class="switch-row">
+        <div class="switch-row" style="margin-bottom: 10px">
           <div>
             <div class="s-title" data-t="startpage.links"></div>
             <div class="s-hint" data-t="startpage.linksHint"></div>
           </div>
           <div class="md3-switch" id="links-switch"></div>
+        </div>
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="startpage.widgetWeather"></div>
+            <div class="s-hint" data-t="startpage.widgetWeatherHint"></div>
+          </div>
+          <div class="md3-switch" id="w-weather-switch"></div>
+        </div>
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="startpage.widgetNotes"></div>
+            <div class="s-hint" data-t="startpage.widgetNotesHint"></div>
+          </div>
+          <div class="md3-switch" id="w-notes-switch"></div>
+        </div>
+        <div class="switch-row" style="margin-bottom: 10px">
+          <div>
+            <div class="s-title" data-t="startpage.widgetTopSites"></div>
+            <div class="s-hint" data-t="startpage.widgetTopSitesHint"></div>
+          </div>
+          <div class="md3-switch" id="w-topsites-switch"></div>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div class="s-title" data-t="startpage.widgetTasks"></div>
+            <div class="s-hint" data-t="startpage.widgetTasksHint"></div>
+          </div>
+          <div class="md3-switch" id="w-tasks-switch"></div>
         </div>
         <div class="field" style="margin-top: 12px">
           <input class="md3-input" id="bg-image" placeholder="https://… (URL картинки)" spellcheck="false" />
@@ -703,46 +731,18 @@
           <div><div class="s-title" data-t="privacy.clearCache"></div></div>
           <div class="md3-switch on" id="clear-cache-switch"></div>
         </div>
-        <div class="switch-row">
+        <div class="switch-row" style="margin-bottom: 8px">
           <div><div class="s-title" data-t="privacy.clearCookies"></div></div>
           <div class="md3-switch" id="clear-cookies-switch"></div>
         </div>
+        <div class="switch-row">
+          <div><div class="s-title" data-t="privacy.clearHistory"></div></div>
+          <div class="md3-switch" id="clear-history-switch"></div>
+        </div>
         <div class="row-flex" style="margin-top: 14px">
           <button class="md3-btn danger" id="clear-now" type="button" data-t="privacy.clearNow"></button>
+          <button class="md3-btn outlined" id="open-history-page" type="button"></button>
         </div>
-      </div>
-    </section>
-
-    <!-- ================= 4. Сеть и VPN ================= -->
-    <section class="pane" id="pane-network">
-      <h1 id="t-network">Сеть и VPN</h1>
-      <p class="section-hint" data-t="vpn.subscriptionHint"></p>
-
-      <div class="md3-card">
-        <div class="switch-row">
-          <div>
-            <div class="s-title" data-t="vpn.title"></div>
-            <div class="s-hint" id="vpn-status">—</div>
-          </div>
-          <button class="md3-btn filled" id="vpn-open" type="button">→</button>
-        </div>
-      </div>
-
-      <div class="md3-card">
-        <div class="switch-row">
-          <div>
-            <div class="s-title" data-t="vpn.smartRoute"></div>
-            <div class="s-hint" data-t="vpn.smartRouteHint"></div>
-          </div>
-          <div class="md3-switch" id="smart-switch"></div>
-        </div>
-        <div class="field">
-          <div class="row-flex">
-            <input class="md3-input" id="domain-input" style="flex: 1" spellcheck="false" />
-            <button class="md3-btn tonal" id="domain-add" type="button" data-t="vpn.addDomain"></button>
-          </div>
-        </div>
-        <div class="chips" id="smart-chips"></div>
       </div>
     </section>
 
@@ -887,8 +887,6 @@
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.4a4.1 4.1 0 0 0 4.1-4.1C21.5 6.1 17.3 3 12 3z"/><circle cx="7.5" cy="11.5" r="1" fill="currentColor" stroke="none"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor" stroke="none"/></svg>',
         privacy:
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z"/><polyline points="8.6 12.2 11 14.6 15.6 10"/></svg>',
-        network:
-          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>',
         downloads:
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>',
         extensions:
@@ -898,7 +896,6 @@
         { id: 'general', key: 'settingsSections.general' },
         { id: 'appearance', key: 'settingsSections.appearance' },
         { id: 'privacy', key: 'settingsSections.privacy' },
-        { id: 'network', key: 'settingsSections.network' },
         { id: 'downloads', key: 'settingsSections.downloadsFiles' },
         { id: 'extensions', key: 'settingsSections.extensionsDev' },
       ];
@@ -944,11 +941,10 @@
         $('t-about').textContent = t('about.title');
         $('t-appearance').textContent = t('settingsSections.appearance');
         $('t-privacy').textContent = t('settingsSections.privacy');
-        $('t-network').textContent = t('settingsSections.network');
         $('t-downloads').textContent = t('settingsSections.downloadsFiles');
         $('t-extensions').textContent = t('settingsSections.extensionsDev');
-        $('vpn-open').textContent = `${t('vpn.title')} →`;
         $('open-downloads-page').textContent = t('downloads.title') + ' →';
+        $('open-history-page').textContent = t('history.title') + ' →';
         $('adblock-sites-label').textContent = t('adblock.disableForSite') + ':';
         renderNav(location.hash ? location.hash.slice(1) : 'general');
       }
@@ -1104,7 +1100,7 @@
       }
 
       // ---------- Конструктор панели ----------
-      const PANEL_BUTTONS = ['vpn', 'downloads', 'incognito', 'extensions', 'pip'];
+      const PANEL_BUTTONS = ['downloads', 'incognito', 'extensions', 'pip'];
       function renderPanelToggles() {
         const box = $('panel-toggles');
         box.textContent = '';
@@ -1264,69 +1260,38 @@
       // ---------- Очистка данных ----------
       bindSwitch('clear-cache-switch', () => true, () => {});
       bindSwitch('clear-cookies-switch', () => false, () => {});
+      bindSwitch('clear-history-switch', () => false, () => {});
       $('clear-now').addEventListener('click', async () => {
         if (!bridge || !bridge.clearBrowsingData) return;
         try {
           const res = await bridge.clearBrowsingData({
             cache: $('clear-cache-switch').classList.contains('on'),
             cookies: $('clear-cookies-switch').classList.contains('on'),
+            history: $('clear-history-switch').classList.contains('on'),
           });
           toast(res && res.ok ? t('privacy.cleared') : (res && res.error) || t('common.error'));
         } catch {
           toast(t('common.error'));
         }
       });
+      $('open-history-page').addEventListener('click', () => {
+        location.href = 'zirconium://history/';
+      });
 
-      // ---------- VPN ----------
-      let vpnConnected = false;
-      let vpnServer = null;
-      function renderVpn() {
-        $('vpn-status').textContent = vpnConnected
-          ? `${t('vpn.connected')}: ${vpnServer ? vpnServer.name : ''}`.trim()
-          : t('vpn.disconnected');
-        $('smart-switch').classList.toggle('on', !!s.vpnSmartRoute);
-        const chips = $('smart-chips');
-        chips.textContent = '';
-        for (const domain of s.vpnSmartDomains || []) {
-          const chip = document.createElement('span');
-          chip.className = 'md3-chip';
-          const text = document.createElement('span');
-          text.textContent = domain;
-          const x = document.createElement('button');
-          x.type = 'button';
-          x.className = 'chip-x';
-          x.textContent = '×';
-          x.addEventListener('click', () => {
-            s.vpnSmartDomains = (s.vpnSmartDomains || []).filter((d) => d !== domain);
-            if (bridge) bridge.vpnSetSmart(null, s.vpnSmartDomains);
-            renderVpn();
+      // ---------- Виджеты стартовой страницы ----------
+      const WIDGET_KEYS = ['weather', 'notes', 'topsites', 'tasks'];
+      function widgetSwitchId(key) {
+        return `w-${key === 'topsites' ? 'topsites' : key}-switch`;
+      }
+      function bindWidgetSwitches() {
+        const conf = s.newtabWidgets || {};
+        for (const key of WIDGET_KEYS) {
+          bindSwitch(widgetSwitchId(key), () => conf[key] !== false, (next) => {
+            s.newtabWidgets = { ...conf, [key]: next };
+            patch({ newtabWidgets: s.newtabWidgets });
           });
-          chip.append(text, x);
-          chips.appendChild(chip);
         }
       }
-      $('vpn-open').addEventListener('click', () => {
-        location.href = 'zirconium://vpn/';
-      });
-      $('smart-switch').addEventListener('click', () => {
-        const next = !$('smart-switch').classList.contains('on');
-        s.vpnSmartRoute = next;
-        if (bridge) bridge.vpnSetSmart(next, null);
-        $('smart-switch').classList.toggle('on', next);
-      });
-      const addDomain = async () => {
-        const value = $('domain-input').value.trim().toLowerCase();
-        if (!/^[a-z0-9.-]+$/.test(value)) return;
-        s.vpnSmartDomains = [...new Set([...(s.vpnSmartDomains || []), value])];
-        $('domain-input').value = '';
-        if (bridge) await bridge.vpnSetSmart(null, s.vpnSmartDomains);
-        renderVpn();
-      };
-      $('domain-add').addEventListener('click', addDomain);
-      $('domain-input').addEventListener('keydown', (event) => {
-        if (event.key === 'Enter') addDomain();
-      });
-      $('domain-input').placeholder = t('vpn.domainPlaceholder');
 
       // ---------- Загрузки ----------
       async function renderDownloads() {
@@ -1645,15 +1610,6 @@
         }
       }
       if (bridge && bridge.onUpdateState) bridge.onUpdateState(renderUpdate);
-      if (bridge && bridge.onVpnState) {
-        bridge.onVpnState((payload) => {
-          if (payload) {
-            vpnConnected = !!payload.connected;
-            vpnServer = payload.server;
-            renderVpn();
-          }
-        });
-      }
       $('check-updates').addEventListener('click', async () => {
         if (!bridge || !bridge.checkUpdates) return;
         try {
@@ -1691,6 +1647,7 @@
           $('clock-switch').classList.toggle('on', s.newtabShowClock !== false);
           $('links-switch').classList.toggle('on', s.newtabShowLinks !== false);
           $('bg-image').value = s.newtabBackgroundImage || '';
+          bindWidgetSwitches();
         });
       }
 
@@ -1719,7 +1676,7 @@
       $('bg-image').onchange = () => patch({ newtabBackgroundImage: $('bg-image').value.trim() });
       renderPanelToggles();
       renderAdblock();
-      renderVpn();
+      bindWidgetSwitches();
       renderDownloads();
       renderLanguage();
       loadPasswords();

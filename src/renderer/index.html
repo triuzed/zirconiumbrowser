@@ -62,13 +62,7 @@
         <!-- 1) Контейнер расширений (виден только когда они установлены) -->
         <div id="ext-strip"><!-- рендерит modules/header.js --></div>
 
-        <!-- 2) VPN: индикатор подключения, клик — компактный поповер -->
-        <button id="btn-vpn" class="actbtn" type="button" data-i18n-title="header.vpn">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>
-          <span class="vpn-dot"></span>
-        </button>
-
-        <!-- 3) Загрузки: иконка с круговым прогрессом во время скачивания -->
+        <!-- 2) Загрузки: иконка с круговым прогрессом во время скачивания -->
         <button id="btn-downloads" class="actbtn" type="button" data-i18n-title="header.downloads">
           <svg class="icon-dl" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>
           <svg class="dl-ring" width="30" height="30" viewBox="0 0 30 30" fill="none">
@@ -76,6 +70,13 @@
             <circle class="dl-ring-fill" id="dl-ring-fill" cx="15" cy="15" r="13"/>
           </svg>
           <span class="badge" id="downloads-badge"></span>
+        </button>
+
+        <!-- 3) Расширения: кнопка-пазл рядом с Инкогнито — поповер
+             управления (список, вкл/выкл, «Управление расширениями»);
+             в окнах Инкогнито расширения не работают — кнопка скрыта -->
+        <button id="btn-extensions" class="actbtn" type="button" data-i18n-title="header.extensions">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
         </button>
 
         <!-- 4) Инкогнито: всегда видимая и кликабельная (иконка-маска) -->

@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <script src="theme.js"></script>
+  <style>
+    /* ---- Поповер управления расширениями (кнопка-пазл в шапке) ----
+       Живёт в общем слое попапов: отдельный WebContentsView поверх
+       активной страницы. Список + тумблеры + «Управление расширениями». */
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      display: flex;
+      flex-direction: column;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      overflow: hidden;
+      user-select: none;
+      font: 13px/1.5 'Segoe UI', system-ui, -apple-system, sans-serif;
+      border-radius: 14px;
+      outline: 1px solid var(--md-outline-variant);
+      outline-offset: -1px;
+      animation: pop-in 0.14s cubic-bezier(0.2, 0, 0, 1);
+    }
+    @keyframes pop-in {
+      from {
+        opacity: 0;
+        transform: translateY(-4px) scale(0.98);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .head {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      height: 46px;
+      padding: 0 16px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--md-on-surface-variant);
+    }
+    .head svg {
+      color: var(--md-primary);
+    }
+
+    .list {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: none;
+      padding: 0 6px;
+    }
+    .list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .ext {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      height: 50px;
+      padding: 0 10px;
+      border-radius: 12px;
+      cursor: default;
+      transition: background 0.12s ease;
+    }
+    .ext:hover {
+      background: var(--md-hover);
+    }
+    .ext.has-popup .ext-info {
+      cursor: default;
+    }
+
+    .ext-icon {
+      flex: 0 0 32px;
+      width: 32px;
+      height: 32px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      font-size: 12px;
+      font-weight: 700;
+      overflow: hidden;
+    }
+    .ext-icon img {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+    }
+
+    .ext-info {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .ext-name {
+      font-size: 13px;
+      color: var(--md-on-surface);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .ext-ver {
+      font-size: 11px;
+      color: var(--md-text-faint);
+    }
+    .ext.off .ext-name,
+    .ext.off .ext-icon {
+      opacity: 0.5;
+    }
+
+    /* Компактный MD3-свитч 36×20 */
+    .sw {
+      position: relative;
+      flex: 0 0 auto;
+      width: 36px;
+      height: 20px;
+      border-radius: 9999px;
+      background: var(--md-surface-container-highest);
+      border: 2px solid var(--md-outline);
+      padding: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      cursor: default;
+    }
+    .sw::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--md-outline);
+      transform: translateY(-50%);
+      transition: transform 0.15s cubic-bezier(0.2, 0, 0, 1), background 0.15s ease,
+        width 0.15s ease, height 0.15s ease;
+    }
+    .sw.on {
+      background: var(--md-primary);
+      border-color: var(--md-primary);
+    }
+    .sw.on::after {
+      left: 17px;
+      width: 14px;
+      height: 14px;
+      background: var(--md-on-primary);
+    }
+
+    .empty {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      flex: 1;
+      padding: 24px 20px;
+      color: var(--md-text-faint);
+      font-size: 12.5px;
+      text-align: center;
+    }
+    .empty svg {
+      opacity: 0.6;
+    }
+
+    .foot {
+      flex: 0 0 auto;
+      padding: 8px;
+      border-top: 1px solid var(--md-outline-variant);
+    }
+    .manage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      height: 38px;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--md-primary);
+      font: 500 13px 'Segoe UI', system-ui, sans-serif;
+      cursor: default;
+      transition: background 0.12s ease;
+    }
+    .manage:hover {
+      background: var(--md-hover);
+    }
+  </style>
+</head>
+<body>
+  <div class="head">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>
+    <span id="title"></span>
+  </div>
+
+  <div id="list" class="list"></div>
+
+  <div class="foot">
+    <button id="manage" class="manage" type="button">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h0a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h0a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v0a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span id="manage-label"></span>
+    </button>
+  </div>
+
+  <script>
+    'use strict';
+    const zr = window.zirconium;
+
+    let dict = {};
+    let extensions = [];
+    let lang = 'en';
+
+    function t(key, params) {
+      let node = dict;
+      for (const part of key.split('.')) {
+        if (node == null || typeof node !== 'object') return key;
+        node = node[part];
+      }
+      let text = typeof node === 'string' ? node : key;
+      if (params) {
+        for (const [name, value] of Object.entries(params)) {
+          text = text.split('{' + name + '}').join(String(value));
+        }
+      }
+      return text;
+    }
+
+    const listEl = document.getElementById('list');
+
+    function render() {
+      document.getElementById('title').textContent = t('extPopover.title');
+      document.getElementById('manage-label').textContent = t('extPopover.manage');
+      listEl.textContent = '';
+
+      if (!extensions.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty';
+        empty.innerHTML =
+          '<svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z"/></svg>';
+        const text = document.createElement('span');
+        text.textContent = t('extPopover.empty');
+        empty.appendChild(text);
+        listEl.appendChild(empty);
+        return;
+      }
+
+      for (const ext of extensions) {
+        const row = document.createElement('div');
+        row.className = 'ext' + (ext.enabled === false ? ' off' : '');
+        if (ext.enabled !== false && ext.popupPath) row.classList.add('has-popup');
+
+        const icon = document.createElement('span');
+        icon.className = 'ext-icon';
+        if (ext.icon) {
+          const img = document.createElement('img');
+          img.src = ext.icon;
+          img.alt = '';
+          img.addEventListener('error', () => img.remove());
+          icon.appendChild(img);
+        } else {
+          icon.textContent = (ext.name || '?').charAt(0).toUpperCase();
+        }
+
+        const info = document.createElement('span');
+        info.className = 'ext-info';
+        const name = document.createElement('span');
+        name.className = 'ext-name';
+        name.textContent = ext.name || ext.dir || '?';
+        const ver = document.createElement('span');
+        ver.className = 'ext-ver';
+        ver.textContent = ext.version ? 'v' + ext.version : '';
+        info.append(name, ver);
+
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'sw' + (ext.enabled !== false ? ' on' : '');
+        sw.title = ext.enabled !== false ? t('common.on') : t('common.off');
+        sw.addEventListener('click', async (event) => {
+          event.stopPropagation();
+          const enable = ext.enabled === false;
+          const res = await zr.extSetEnabled(ext.dir, enable);
+          if (res && res.ok) {
+            ext.enabled = enable;
+            render();
+          }
+        });
+
+        row.append(icon, info, sw);
+
+        // Клик по строке с popup — открыть окно расширения
+        row.addEventListener('click', () => {
+          if (ext.enabled !== false && ext.popupPath && ext.id) {
+            zr.extPopup(ext.id, window.innerWidth / 2);
+          }
+        });
+
+        listEl.appendChild(row);
+      }
+    }
+
+    (async () => {
+      try {
+        const cfg = await zr.getPageConfig();
+        if (cfg) {
+          extensions = Array.isArray(cfg.extensions) ? cfg.extensions : [];
+          if (cfg.locale) {
+            dict = cfg.locale.dict || {};
+            lang = cfg.locale.lang || 'en';
+          }
+        }
+      } catch {
+        /* без конфигурации показываем пустой список */
+      }
+      render();
+
+      // Живые обновления, пока поповер открыт (установка/удаление).
+      zr.onExtensions(({ items }) => {
+        extensions = Array.isArray(items) ? items : [];
+        render();
+      });
+    })();
+
+    document.getElementById('manage').addEventListener('click', () => {
+      zr.newTab('zirconium://settings/#extensions');
+      zr.closePopup();
+    });
+
+    // Escape закрывает поповер (фокус у popup — событие доходит сюда).
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') zr.closePopup();
+    });
+  </script>
+</body>
+</html>

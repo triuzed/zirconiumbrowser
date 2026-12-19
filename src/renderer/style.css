@@ -1,5 +1,5 @@
 /* ============================================================
-   Zirconium 1.0 — интерфейс шапки в Material Design 3 Expressive.
+   Zirconium 1.0.1 — интерфейс шапки в Material Design 3 Expressive.
    Строго плоские слои поверхности, БЕЗ градиентов и бликов.
 
    Два стиля оформления (переключаются в Настройках мгновенно):
@@ -13,7 +13,7 @@
 
    Жёсткая однострочная сетка шапки (44px):
      [лого] [← → ⟳] [адресная строка] [вкладки flex:1] [правый блок]
-   Правый блок (расширения · VPN · загрузки · инкогнито · ⋮ · — □ ×)
+   Правый блок (расширения · загрузки · инкогнито · ⋮ · — □ ×)
    НИКОГДА не переносится: flex-shrink: 0; nowrap; no-drag.
    ============================================================ */
 
@@ -23,6 +23,9 @@
   --md-surface-container: #1b1c20;
   --md-surface-container-high: #24262b;
   --md-surface-container-highest: #2f3137;
+
+  /* выразительная кривая MD3 (emphasized easing) для нажатий и панелей */
+  --zr-ease: cubic-bezier(0.2, 0, 0, 1);
 
   /* акцент (переопределяется из theme.js — палитры Material You) */
   --md-primary: #a8c7fa;
@@ -134,6 +137,12 @@ body {
   display: none !important;
 }
 
+/* Выделение текста в фирменном акценте (поля ввода шапки) */
+::selection {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
 button {
   font: inherit;
   cursor: default;
@@ -143,6 +152,15 @@ button {
 button:focus-visible {
   outline: 2px solid var(--md-primary);
   outline-offset: 1px;
+}
+
+/* MD3 Expressive: тактильное нажатие иконок — лёгкое сжатие */
+.navbtn:active:not(:disabled),
+.actbtn:active,
+.starbtn:active,
+.logobtn:active,
+#btn-new-tab:active {
+  transform: scale(0.88);
 }
 
 /* ---------- Зоны перетаскивания окна ---------- */
@@ -251,7 +269,8 @@ button:focus-visible {
   border-radius: var(--zr-radius-btn);
   background: transparent;
   color: var(--md-on-surface-variant);
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.14s var(--zr-ease), color 0.14s var(--zr-ease),
+    transform 0.1s var(--zr-ease);
 }
 
 .navbtn:hover:not(:disabled) {
@@ -288,12 +307,15 @@ button:focus-visible {
   border-radius: var(--zr-radius-address);
   background: var(--md-surface-container);
   border: 1px solid transparent;
-  transition: background 0.13s ease, border-color 0.13s ease;
+  transition: background 0.14s var(--zr-ease), border-color 0.14s var(--zr-ease),
+    box-shadow 0.14s var(--zr-ease);
 }
 
+/* MD3: фокус «поднимает» поле — контейнер светлее + мягкая тень */
 #address-wrap:focus-within {
   background: var(--md-surface-container-high);
   border-color: var(--md-primary);
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.16);
 }
 
 #address-globe {
@@ -390,7 +412,7 @@ button:focus-visible {
   height: 32px;
   padding: 0 6px 0 10px;
   border-radius: var(--zr-radius-tab);
-  transition: background 0.12s ease, opacity 0.2s ease;
+  transition: background 0.15s var(--zr-ease), opacity 0.2s var(--zr-ease);
 }
 
 .tab:hover {
@@ -399,6 +421,11 @@ button:focus-visible {
 
 .tab.active {
   background: var(--md-surface-container-high);
+}
+
+/* MD3 Expressive: активная пилюля чуть мягче морфит при наведении */
+html[data-style='md3'] .tab.active:hover {
+  border-radius: calc(var(--zr-radius-tab) - 3px);
 }
 
 /* Классика: активная вкладка — с тонкой акцентной чертой снизу */
@@ -461,10 +488,12 @@ html[data-style='classic'] .tab.active {
   text-overflow: ellipsis;
   font-size: 12px;
   color: var(--md-on-surface-variant);
+  transition: color 0.15s var(--zr-ease);
 }
 
 .tab.active .tab-title {
   color: var(--md-on-surface);
+  font-weight: 500;
 }
 
 /* Динамик: звук на вкладке, клик — мут */
@@ -587,7 +616,7 @@ html[data-style='classic'] .tab.active {
   font-weight: 600;
 }
 
-/* Кнопки: VPN / загрузки / Инкогнито / меню ⋮ — Icon Buttons 32×32 */
+/* Кнопки: загрузки / расширения / Инкогнито / меню ⋮ — Icon Buttons 32×32 */
 .actbtn {
   position: relative;
   flex: 0 0 auto;
@@ -599,34 +628,13 @@ html[data-style='classic'] .tab.active {
   border-radius: var(--zr-radius-btn);
   background: transparent;
   color: var(--md-on-surface-variant);
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.14s var(--zr-ease), color 0.14s var(--zr-ease),
+    transform 0.1s var(--zr-ease);
 }
 
 .actbtn:hover {
   background: var(--md-hover);
   color: var(--md-on-surface);
-}
-
-/* Кнопка VPN: индикатор состояния (зелёная точка = подключено) */
-#btn-vpn .vpn-dot {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #7fce82;
-  box-shadow: 0 0 0 2px var(--md-surface);
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
-#btn-vpn.is-connected .vpn-dot {
-  opacity: 1;
-}
-
-#btn-vpn.is-connected {
-  color: var(--md-primary);
 }
 
 /* Кнопка Загрузок активна во время скачивания */
@@ -764,11 +772,17 @@ html[data-style='classic'] .tab.active {
   background: var(--md-primary);
   color: var(--md-on-primary);
   font-weight: 600;
+  transition: background 0.14s var(--zr-ease), filter 0.14s var(--zr-ease),
+    transform 0.1s var(--zr-ease);
 }
 
 .ib-btn.primary:hover {
   background: var(--md-primary);
   filter: brightness(1.08);
+}
+
+.ib-btn.primary:active {
+  transform: scale(0.97);
 }
 
 .ib-close {

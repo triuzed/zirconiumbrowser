@@ -18,7 +18,6 @@ export const state = {
   maximized: false,
   fullscreen: false,
   adblock: null, // { enabled, blockedTotal, disabledSites, … }
-  vpn: null, // { connected, server, … }
   downloadsRing: null, // { active, percent, indeterminate }
 };
 

@@ -8,11 +8,10 @@
  *   - поиск и домашняя страница, панель закладок;
  *   - язык интерфейса ('auto' | код из 10 поддерживаемых);
  *   - внешний вид: тема, акцент, скругление, стеклянный блик;
- *   - стартовая страница: фон, часы, быстрые ссылки;
+ *   - стартовая страница: фон, часы, быстрые ссылки, виджеты;
  *   - конструктор панели: видимость кнопок шапки;
  *   - производительность: усыпление неактивных вкладок (минуты, 0 = никогда);
  *   - AdBlock: включён + список сайтов-исключений;
- *   - VPN: ссылка подписки, умный маршрут и его домены, последний сервер;
  *   - загрузки: папка, «всегда спрашивать», авто-поповер.
  *
  * payload() для renderer'ов включает пакет локализации — смена языка
@@ -45,7 +44,10 @@ const UI_STYLES = ['md3', 'classic'];
 const THEME_MODES = ['dark', 'light', 'system'];
 // Палитры Material You (стальной синий — под логотип Zr, графит — монохром).
 const MD_PALETTES = ['steel', 'graphite', 'emerald', 'purple', 'amber'];
-const HEADER_BUTTONS = ['vpn', 'downloads', 'incognito', 'extensions', 'pip'];
+// Кнопки шапки, которыми управляет конструктор панели.
+const HEADER_BUTTONS = ['downloads', 'incognito', 'extensions', 'pip'];
+// Виджеты стартовой страницы.
+const WIDGETS = ['weather', 'notes', 'topsites', 'tasks'];
 
 const DEFAULTS = {
   searchEngine: 'google', // google | yandex | duckduckgo | bing | custom
@@ -72,10 +74,15 @@ const DEFAULTS = {
   newtabBackgroundImage: '', // URL или путь (для image)
   newtabShowClock: true,
   newtabShowLinks: true,
+  newtabWidgets: {
+    weather: true, // погода (open-meteo, город настраивается на странице)
+    notes: true,   // быстрые заметки
+    topsites: true, // топ сайтов из истории
+    tasks: true,   // список задач
+  },
 
   // --- конструктор панели (видимость кнопок шапки) ---
   headerButtons: {
-    vpn: true,
     downloads: true,
     incognito: true,
     extensions: true,
@@ -88,12 +95,6 @@ const DEFAULTS = {
   // --- AdBlock ---
   adblockEnabled: true,
   adblockDisabledSites: [], // хосты, где блокировка выключена
-
-  // --- VPN / прокси ---
-  vpnSubscriptionUrl: '',
-  vpnSmartRoute: false,
-  vpnSmartDomains: ['youtube.com', 'googlevideo.com', 'discord.com', 'discordapp.com'],
-  vpnCurrentServer: null, // { name, scheme, host, port } — последний выбранный
 
   // --- загрузки ---
   downloadsDir: '',       // '' = системная папка «Загрузки»
@@ -184,6 +185,15 @@ function patch(next, { silent = false } = {}) {
   if (typeof s.newtabShowClock === 'boolean') merged.newtabShowClock = s.newtabShowClock;
   if (typeof s.newtabShowLinks === 'boolean') merged.newtabShowLinks = s.newtabShowLinks;
 
+  // виджеты стартовой страницы
+  if (s.newtabWidgets && typeof s.newtabWidgets === 'object') {
+    for (const key of WIDGETS) {
+      if (typeof s.newtabWidgets[key] === 'boolean') {
+        merged.newtabWidgets[key] = s.newtabWidgets[key];
+      }
+    }
+  }
+
   // конструктор панели
   if (s.headerButtons && typeof s.headerButtons === 'object') {
     for (const key of HEADER_BUTTONS) {
@@ -204,29 +214,6 @@ function patch(next, { silent = false } = {}) {
     merged.adblockDisabledSites = [
       ...new Set(s.adblockDisabledSites.filter(isHost).map((h) => h.toLowerCase())),
     ].slice(0, 2000);
-  }
-
-  // VPN
-  if (typeof s.vpnSubscriptionUrl === 'string') {
-    merged.vpnSubscriptionUrl = s.vpnSubscriptionUrl.trim().slice(0, 2048);
-  }
-  if (typeof s.vpnSmartRoute === 'boolean') merged.vpnSmartRoute = s.vpnSmartRoute;
-  if (Array.isArray(s.vpnSmartDomains)) {
-    merged.vpnSmartDomains = [
-      ...new Set(s.vpnSmartDomains.filter(isHost).map((h) => h.toLowerCase())),
-    ].slice(0, 500);
-  }
-  if (s.vpnCurrentServer === null) merged.vpnCurrentServer = null;
-  else if (s.vpnCurrentServer && typeof s.vpnCurrentServer === 'object') {
-    const c = s.vpnCurrentServer;
-    if (isHost(c.host) && Number.isFinite(Number(c.port))) {
-      merged.vpnCurrentServer = {
-        name: String(c.name || c.host).slice(0, 120),
-        scheme: String(c.scheme || 'socks5'),
-        host: String(c.host).toLowerCase(),
-        port: Math.round(Number(c.port)),
-      };
-    }
   }
 
   // загрузки
@@ -286,18 +273,19 @@ function payload() {
 function broadcast() {
   const data = payload();
   wm.sendToAllWindows('zr:settings', data);
-  // открытые поповеры (меню ⋮, VPN, загрузки) — тоже мгновенно
+  // открытые поповеры (меню ⋮, загрузки) — тоже мгновенно
   try {
     require('./popup-layer').broadcast('zr:settings', data);
   } catch {
     /* слой попапов ещё не инициализирован */
   }
-  // страницы настроек/стартовой/VPN и т.п. слушают тот же пакет
+  // страницы настроек/стартовой и т.п. слушают тот же пакет
   emitter.emit('changed', data);
 }
 
 module.exports = {
   HEADER_BUTTONS,
+  WIDGETS,
   UI_STYLES,
   THEME_MODES,
   MD_PALETTES,

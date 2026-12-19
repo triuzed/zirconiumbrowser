@@ -1,12 +1,11 @@
 /**
  * Header — правый блок инструментов шапки:
- *   контейнер расширений (только когда установлены), VPN (индикатор
- *   подключения + компактный поповер), Загрузки (downloads-btn.js),
- *   Инкогнито (всегда видимая и кликабельная), меню ⋮ (menu.js)
- *   и кнопки окна.
+ *   контейнер расширений (только когда установлены), Загрузки
+ *   (downloads-btn.js), Инкогнито (всегда видимая и кликабельная),
+ *   меню ⋮ (menu.js) и кнопки окна.
  *
  * Логотип слева (настоящий icon.png / incognito.png) — переход на
- * домашнюю страницу. Кнопки VPN/Загрузок/Инкогнито можно скрыть
+ * домашнюю страницу. Кнопки Загрузок/Инкогнито можно скрыть
  * конструктором панели (Настройки → Внешний вид); расширения
  * скрываются автоматически, когда их нет.
  */
@@ -35,10 +34,10 @@ export function initHeader() {
     window.zirconium.openIncognitoWindow();
   });
 
-  // VPN — компактный поповер (как у расширений) у кнопки
-  document.getElementById('btn-vpn').addEventListener('click', (event) => {
+  // Расширения — поповер управления (кнопка-пазл рядом с Инкогнито)
+  document.getElementById('btn-extensions').addEventListener('click', (event) => {
     const rect = event.currentTarget.getBoundingClientRect();
-    window.zirconium.vpnPopover(rect.left + rect.width / 2);
+    window.zirconium.extensionsPopover(rect.left + rect.width / 2);
   });
 
   subscribe(renderHeader);
@@ -51,23 +50,20 @@ function renderHeader() {
     ? t('header.restore')
     : t('header.maximize');
 
-  // Конструктор панели: видимость кнопок VPN/Загрузок/Инкогнито
+  // Конструктор панели: видимость кнопок Загрузок/Инкогнито
   // (расширениями управляет наличие установленных, меню ⋮ — всегда на месте)
   const hb = (state.settings && state.settings.headerButtons) || {};
-  document
-    .getElementById('btn-vpn')
-    .classList.toggle('hidden', hb.vpn === false);
   document
     .getElementById('btn-downloads')
     .classList.toggle('hidden', hb.downloads === false);
   document
     .getElementById('btn-incognito')
     .classList.toggle('hidden', hb.incognito === false);
-
-  // Индикатор VPN: зелёная точка, когда подключено
+  // Кнопка-пазл расширений: скрывается в Инкогнито (расширения не
+  // работают в изолированной сессии) и если скрыта конструктором
   document
-    .getElementById('btn-vpn')
-    .classList.toggle('is-connected', !!(state.vpn && state.vpn.connected));
+    .getElementById('btn-extensions')
+    .classList.toggle('hidden', hb.extensions === false || state.isIncognito);
 
   renderExtensions();
 }

@@ -5,20 +5,20 @@
  * Каналы именованные и типизированные; список закрыт.
  *
  * Отправители:
- *   - preload.js (интерфейс: шапка, поповеры загрузок/щита);
+ *   - preload.js (интерфейс: шапка, вкладки, меню ⋮, поповеры загрузок);
  *   - tab-preload.js (страницы вкладок: захват форм входа, настройки,
- *     VPN, загрузки, сетевые логи, перетаскивание расширений);
+ *     виджеты, загрузки, сетевые логи, перетаскивание расширений);
  *   - crash-preload.js (окно отчёта о сбое).
  *
  * Чувствительные операции проверяют origin отправителя:
  *   zirconium://settings — пароли, настройки, скрипты, папка загрузок;
- *   zirconium://vpn — управление VPN;
  *   zirconium://downloads — история загрузок;
  *   zirconium://netlog — сетевые логи;
+ *   zirconium://newtab — быстрые ссылки и виджеты;
+ *   zirconium://history — история посещений;
  *   zr://ui/* — поповер загрузок.
  */
 
-const fs = require('fs');
 const { app, ipcMain, Menu, shell, session: electronSession } = require('electron');
 const wm = require('./window-manager');
 const tm = require('./tab-manager');
@@ -27,10 +27,10 @@ const bookmarks = require('./bookmarks');
 const passwords = require('./passwords');
 const downloads = require('./downloads');
 const adblock = require('./adblock');
-const vpn = require('./vpn');
 const netlog = require('./netlog');
 const userScripts = require('./user-scripts');
 const quickLinks = require('./quick-links');
+const widgets = require('./widgets');
 const history = require('./history');
 const updater = require('./updater');
 const watchdog = require('./watchdog');
@@ -38,6 +38,7 @@ const extPopup = require('./ext-popup');
 const extLoader = require('./extensions-loader');
 const popover = require('./popover');
 const popupLayer = require('./popup-layer');
+const notifications = require('./notifications');
 const i18n = require('./i18n');
 
 let registered = false; // защита от повторной регистрации (macOS activate)
@@ -49,12 +50,6 @@ function registerIpc() {
   const windowOf = (event) => wm.getBySender(event.sender);
   const originOf = (event) => (event.senderFrame && event.senderFrame.url) || '';
   const isSettingsOrigin = (event) => originOf(event).startsWith('zirconium://settings');
-  // VPN-каналы доступны странице zirconium://vpn и компактному поповеру
-  // VPN из шапки (zr://ui/vpn-popover.html).
-  const isVpnOrigin = (event) => {
-    const origin = originOf(event);
-    return origin.startsWith('zirconium://vpn') || origin.startsWith('zr://ui/vpn-popover');
-  };
   const isDownloadsOrigin = (event) => originOf(event).startsWith('zirconium://downloads');
   const isNetlogOrigin = (event) => originOf(event).startsWith('zirconium://netlog');
   const isUiOrigin = (event) => originOf(event).startsWith('zr://ui/');
@@ -71,7 +66,6 @@ function registerIpc() {
     record.uiView.webContents.send('zr:bookmarks', { items: bookmarks.getAll() });
     record.uiView.webContents.send('zr:update-state', updater.getState());
     record.uiView.webContents.send('zr:adblock-state', adblock.payload());
-    record.uiView.webContents.send('zr:vpn-state', vpn.payload());
     // Расширения живут в обычной сессии — в Инкогнито их не показываем.
     if (!record.isIncognito) {
       record.uiView.webContents.send('zr:extensions', { items: extLoader.getExtensionsMeta() });
@@ -85,6 +79,11 @@ function registerIpc() {
   // Ручное перетаскивание окна (fallback там, где CSS drag-зоны не работают)
   ipcMain.on('zr:window-move-by', (event, { dx, dy }) => wm.moveWindowBy(event.sender, dx, dy));
   ipcMain.on('zr:window-drag-end', (event) => wm.endWindowDrag(event.sender));
+  // F11 из интерфейса (когда фокус в шапке, а не в странице)
+  ipcMain.on('zr:toggle-fullscreen', (event) => {
+    const record = windowOf(event);
+    if (record) wm.toggleFullscreen(record.id);
+  });
   ipcMain.handle('zr:window-state', (event) => {
     const record = windowOf(event);
     return record
@@ -131,7 +130,7 @@ function registerIpc() {
         click: () => tm.createTab(bm.url, { windowId: record.id }),
       },
       { type: 'separator' },
-      { label: i18n.t(L, 'bookmarksSection.title') + ' — ' + i18n.t(L, 'common.delete'), click: () => bookmarks.removeById(bm.id) },
+      { label: i18n.t(L, 'context.removeBookmark'), click: () => bookmarks.removeById(bm.id) },
     ]).popup({ window: record.win });
   });
 
@@ -141,7 +140,7 @@ function registerIpc() {
   });
 
   // ---- Инкогнито ----
-  ipcMain.on('zr:new-incognito-window', () => tm.openIncognitoWindow());
+  ipcMain.on('zr:new-incognito-window', (_e, url) => tm.openIncognitoWindow(url || undefined));
 
   // ---- Главное меню ⋮: отдельный WebContentsView поверх страницы ----
   // Раньше меню рисовалось HTML-слоем шапки и обрезалось снизу её
@@ -167,31 +166,7 @@ function registerIpc() {
     });
   });
 
-  // ---- Поповер VPN (~320px, как у расширений) поверх активной страницы ----
-  const VPN_POPOVER_W = 320;
-  ipcMain.on('zr:vpn-popover', (event, { x } = {}) => {
-    const record = windowOf(event);
-    if (!record || !record.win) return;
-    const [w] = record.win.getContentSize();
-    // если якорь не передан (например, меню открыло поповер) — прикидываем
-    // позицию кнопки VPN в шапке (правый блок инструментов)
-    const anchorX = Number(x) > 0 ? Number(x) : Math.max(60, w - 180);
-    popupLayer.togglePopup(record.id, {
-      key: 'vpn',
-      url: 'zr://ui/vpn-popover.html',
-      width: VPN_POPOVER_W,
-      height: 480,
-      anchorX,
-      place: (view, rec, size) =>
-        popupLayer.placeUnderHeader(view, rec, size, {
-          anchorX,
-          width: VPN_POPOVER_W,
-          height: 480,
-        }),
-    });
-  });
-
-  // Состояние для меню ⋮ (локаль + счётчики AdBlock/VPN + настройки).
+  // Состояние для меню ⋮ (локаль + счётчик AdBlock + настройки).
   ipcMain.handle('zr:menu-state', (event) => {
     const record = windowOf(event);
     const tab = record ? tm.getActiveTab(record.id) : null;
@@ -202,12 +177,45 @@ function registerIpc() {
       settings: settings.get(),
       effectiveTheme: settings.effectiveTheme(),
       adblock: adblock.payload(),
-      vpn: vpn.payload(),
       activeTab: tab
         ? { id: tab.id, hasVideo: !!tab.hasVideo, url: tab.url || '' }
         : null,
     };
   });
+
+  // ---- Поповер расширений (кнопка-пазл рядом с Инкогнито) ----
+  const EXT_POPOVER_W = 340;
+  ipcMain.on('zr:extensions-popover', (event, { x } = {}) => {
+    const record = windowOf(event);
+    if (!record || record.isIncognito || !record.win) return;
+    const [w] = record.win.getContentSize();
+    const anchorX = Number(x) > 0 ? Number(x) : Math.max(60, w - 140);
+    popupLayer.togglePopup(record.id, {
+      key: 'extensions',
+      url: 'zr://ui/extensions-popover.html',
+      width: EXT_POPOVER_W,
+      height: 420,
+      anchorX,
+      place: (view, rec, size) =>
+        popupLayer.placeUnderHeader(view, rec, size, {
+          anchorX,
+          width: EXT_POPOVER_W,
+          height: 420,
+        }),
+    });
+  });
+  // Вкл/выкл расширения из поповера (проверка origin — только страница поповера)
+  ipcMain.handle('zr:ext-set-enabled', (event, { dir, enabled }) => {
+    if (!originOf(event).startsWith('zr://ui/extensions-popover')) {
+      return { ok: false, error: 'forbidden' };
+    }
+    if (typeof dir !== 'string') return { ok: false, error: 'bad request' };
+    return enabled ? extLoader.enableExtension(dir) : extLoader.disableExtension(dir);
+  });
+
+  // ---- Тосты-уведомления (кликом закрываются раньше времени) ----
+  ipcMain.on('zr:toast-close', (event) => notifications.closeBySender(event.sender));
+  ipcMain.handle('zr:toast-data-get', (event) => notifications.payloadFor(event.sender));
 
   // Поповер закрывает сам себя (действие в меню, Escape).
   ipcMain.on('zr:close-popup', (event) => popupLayer.closeBySender(event.sender));
@@ -342,43 +350,18 @@ function registerIpc() {
     return downloads.chooseFolder(record ? record.id : null);
   });
 
-  // ---- VPN (страница zirconium://vpn + поповер из шапки) ----
-  ipcMain.handle('zr:vpn-load', async (event, { url }) => {
-    if (!isVpnOrigin(event)) return { ok: false, error: 'forbidden' };
-    return vpn.loadSubscription(String(url || ''));
+  // ---- виджеты стартовой страницы (zirconium://newtab) ----
+  ipcMain.handle('zr:widgets-get', (event) => {
+    if (!isStartOrigin(event)) return { ok: false, error: 'forbidden' };
+    return { ok: true, data: widgets.get(), topSites: history.topSites(8) };
   });
-  ipcMain.handle('zr:vpn-connect', async (event, { id }) => {
-    if (!isVpnOrigin(event)) return { ok: false, error: 'forbidden' };
-    return vpn.connect(id);
-  });
-  // Ручной ввод прокси (https:// / http:// / socks5:// + логин:пароль)
-  ipcMain.handle('zr:vpn-connect-manual', async (event, { scheme, host, port, user, pass }) => {
-    if (!isVpnOrigin(event)) return { ok: false, error: 'forbidden' };
-    return vpn.connectManual({ scheme, host, port, user, pass });
-  });
-  ipcMain.handle('zr:vpn-disconnect', (event) => {
-    if (!isVpnOrigin(event)) return { ok: false, error: 'forbidden' };
-    return vpn.disconnect();
-  });
-  ipcMain.handle('zr:vpn-ping', (event, { id }) => {
-    if (!isVpnOrigin(event)) return { ok: false, error: 'forbidden' };
-    return vpn.pingServer(id);
-  });
-  // Умный маршрут: тумблер + список доменов (страница VPN, поповер VPN
-  // и раздел настроек «Сеть и VPN»)
-  ipcMain.handle('zr:vpn-set-smart', (event, { enabled, domains }) => {
-    const origin = originOf(event);
-    const allowed =
-      isVpnOrigin(event) ||
-      origin.startsWith('zirconium://settings') ||
-      origin.startsWith('zirconium://vpn');
-    if (!allowed) return { ok: false, error: 'forbidden' };
-    const patch = {};
-    if (typeof enabled === 'boolean') patch.vpnSmartRoute = enabled;
-    if (Array.isArray(domains)) patch.vpnSmartDomains = domains.map(String);
-    settings.patch(patch);
-    vpn.broadcastState();
-    return { ok: true };
+  ipcMain.handle('zr:widgets-save', (event, { patch } = {}) => {
+    if (!isStartOrigin(event) || !patch || typeof patch !== 'object') {
+      return { ok: false, error: 'forbidden' };
+    }
+    const res = widgets.patch(patch);
+    if (res.ok) res.topSites = history.topSites(8); // топ сайтов мог измениться
+    return res;
   });
 
   // ---- меню ⋮ в шапке: глобальный тумблер AdBlock ----
@@ -406,7 +389,7 @@ function registerIpc() {
     return quickLinks.remove(id);
   });
 
-  // ---- история посещений (zirconium://history) ----
+  // ---- История посещений (zirconium://history) ----
   ipcMain.handle('zr:history-list', (event, { filter } = {}) => {
     if (!isHistoryOrigin(event)) return { ok: false, error: 'forbidden' };
     return { ok: true, items: history.list(filter) };
@@ -415,12 +398,18 @@ function registerIpc() {
     if (!isHistoryOrigin(event)) return { ok: false, error: 'forbidden' };
     return history.clear();
   });
+  // Удаление одной записи (крестик в списке истории).
+  ipcMain.handle('zr:history-remove', (event, { id }) => {
+    if (!isHistoryOrigin(event) || typeof id !== 'string') return { ok: false, error: 'forbidden' };
+    return history.remove(id);
+  });
 
   // ---- очистка данных браузера (Настройки → Приватность) ----
-  ipcMain.handle('zr:clear-data', async (event, { cache, cookies } = {}) => {
+  ipcMain.handle('zr:clear-data', async (event, { cache, cookies, history: wipeHistory } = {}) => {
     if (!isSettingsOrigin(event)) return { ok: false, error: 'forbidden' };
     const targetSession = electronSession.fromPartition('persist:zirconium-main');
     try {
+      if (wipeHistory) history.clear(); // история хранится в файле, не в сессии
       if (cache) await targetSession.clearCache();
       if (cookies) {
         await targetSession.clearStorageData({
@@ -473,7 +462,11 @@ function registerIpc() {
   });
   ipcMain.on('zr:page-event', (_e, payload) => {
     console.log('[zirconium][page-event]', JSON.stringify(payload));
-    // Сюда подключается плагинная шина следующих этапов.
+    // Сайт захватил курсор (Pointer Lock API) — тутор в фирменном тосте.
+    if (payload && payload.name === 'pointerlock' && payload.payload) {
+      const record = wm.getByWebContentsId(_e.sender.id);
+      if (record && payload.payload.locked) notifications.notifyPointerLock(record.id);
+    }
   });
   // Медиа-состояние страницы (есть ли <video>) для кнопки PiP.
   ipcMain.on('zr:page-media', (event, payload) => {
@@ -482,7 +475,7 @@ function registerIpc() {
     }
   });
 
-  // ---- конфигурация для служебных страниц (newtab/settings/vpn/…) ----
+  // ---- конфигурация для служебных страниц (newtab/settings/history/…) ----
   ipcMain.handle('zr:page-config', () => ({
     version: app.getVersion(),
     publisher: 'triuzed',
@@ -510,9 +503,7 @@ function registerIpc() {
   ipcMain.handle('zr:open-extensions-dir', (event) => {
     if (!isSettingsOrigin(event)) return { ok: false, error: 'forbidden' };
     try {
-      if (!fs.existsSync(extLoader.EXTENSIONS_DIR)) {
-        fs.mkdirSync(extLoader.EXTENSIONS_DIR, { recursive: true });
-      }
+      extLoader.ensureDir(); // каталог существует и это папка (не файл)
       shell.openPath(extLoader.EXTENSIONS_DIR);
       return { ok: true };
     } catch (err) {

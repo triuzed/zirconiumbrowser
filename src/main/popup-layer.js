@@ -5,7 +5,7 @@
  *
  * Архитектурное решение проблемы обрезки меню/поповеров активным
  * WebContentsView страницы: любое выпадающее меню (главное меню ⋮,
- * VPN, загрузки, popup расширения) рендерится в ОТДЕЛЬНОМ
+ * загрузки, popup расширения) рендерится в ОТДЕЛЬНОМ
  * WebContentsView, который добавляется в contentView окна ПОСЛЕДНИМ
  * и всегда держится поверх вкладок и интерфейса.
  *
@@ -122,7 +122,7 @@ function placeUnderHeader(view, record, [w, h], { anchorX, width, height, align 
 /**
  * Открыть попап (закрыв предыдущий) или вернуть false.
  * @param {object} opts
- *   key     уникальный ключ ('menu' | 'downloads' | 'vpn' | 'ext:<id>')
+ *   key     уникальный ключ ('menu' | 'downloads' | 'ext:<id>')
  *   url     страница попапа (zr://ui/…)
  *   place   функция раскладки (см. placeUnderHeader)
  *   backgroundColor цвет подложки (тема)
@@ -199,7 +199,7 @@ function isOpen(winId, key) {
   return !!current && current.key === key;
 }
 
-/** Рассылка всем открытым попапам (состояние VPN, AdBlock, настройки). */
+/** Рассылка всем открытым попапам (состояние AdBlock, настройки). */
 function broadcast(channel, payload) {
   for (const current of open.values()) {
     try {
@@ -232,6 +232,10 @@ function init() {
     if (open.has(winId)) layout(winId);
   });
   wm.on('window-closed', ({ winId }) => close(winId));
+  // Сайт ушёл в полноэкранный режим (видео) — поповеры над ним не висят.
+  wm.on('html-fullscreen-changed', ({ winId, fullscreen }) => {
+    if (fullscreen) close(winId);
+  });
 }
 
 module.exports = {

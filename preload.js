@@ -2,7 +2,7 @@
 
 /**
  * Preload моста интерфейса (шапка + вкладки + навигация + закладки +
- * инфопанели + поповеры меню ⋮ / VPN / загрузок / расширений).
+ * инфопанели + поповеры меню ⋮ / загрузок / расширений + тосты).
  * Узкий API: каждый канал задекларирован явно, никакой общей send/invoke.
  */
 
@@ -25,6 +25,8 @@ contextBridge.exposeInMainWorld('zirconium', {
   // Ручное перетаскивание окна (fallback, если CSS drag-зоны не срабатывают)
   windowMoveBy: (dx, dy) => ipcRenderer.send('zr:window-move-by', { dx, dy }),
   windowDragEnd: () => ipcRenderer.send('zr:window-drag-end'),
+  // Полноэкранный режим окна (F11), когда фокус в интерфейсе
+  toggleFullscreen: () => ipcRenderer.send('zr:toggle-fullscreen'),
 
   // ---- вкладки ----
   newTab: (url) => ipcRenderer.send('zr:new-tab', url ?? null),
@@ -53,6 +55,9 @@ contextBridge.exposeInMainWorld('zirconium', {
   // ---- расширения ----
   onExtensions: subscribe('zr:extensions'),
   extPopup: (extId, x) => ipcRenderer.send('zr:ext-popup', { extId, x }),
+  // Поповер управления расширениями (кнопка-пазл рядом с Инкогнито)
+  extensionsPopover: (x) => ipcRenderer.send('zr:extensions-popover', { x }),
+  extSetEnabled: (dir, enabled) => ipcRenderer.invoke('zr:ext-set-enabled', { dir, enabled }),
 
   // ---- пароли (плашка «Сохранить пароль для …?») ----
   onPasswordOffer: subscribe('zr:password-offer'),
@@ -67,17 +72,6 @@ contextBridge.exposeInMainWorld('zirconium', {
   // ---- AdBlock (щёл/счётчик в меню ⋮) ----
   onAdblockState: subscribe('zr:adblock-state'),
   adblockToggle: () => ipcRenderer.send('zr:adblock-toggle'), // глобальный тумблер
-
-  // ---- VPN (индикатор в шапке + компактный поповер) ----
-  onVpnState: subscribe('zr:vpn-state'),
-  vpnPopover: (x) => ipcRenderer.send('zr:vpn-popover', { x }),
-  // Каналы поповера VPN (main проверяет origin zr://ui/vpn-popover):
-  vpnLoad: (url) => ipcRenderer.invoke('zr:vpn-load', { url }),
-  vpnConnect: (id) => ipcRenderer.invoke('zr:vpn-connect', { id }),
-  vpnConnectManual: ({ scheme, host, port, user, pass }) =>
-    ipcRenderer.invoke('zr:vpn-connect-manual', { scheme, host, port, user, pass }),
-  vpnDisconnect: () => ipcRenderer.invoke('zr:vpn-disconnect'),
-  vpnPing: (id) => ipcRenderer.invoke('zr:vpn-ping', { id }),
 
   // ---- главное меню ⋮ (popup в отдельном WebContentsView) ----
   menuPopover: (x) => ipcRenderer.send('zr:menu-popover', { x }),
@@ -101,4 +95,9 @@ contextBridge.exposeInMainWorld('zirconium', {
   setChromeHeight: (height) => ipcRenderer.send('zr:chrome-height', height),
   undoCloseTab: () => ipcRenderer.send('zr:undo-close-tab'),
   uiReady: () => ipcRenderer.send('zr:ui-ready'),
+
+  // ---- тосты-уведомления (страница zr://ui/toast.html) ----
+  onToastData: subscribe('zr:toast-data'),
+  getToastData: () => ipcRenderer.invoke('zr:toast-data-get'),
+  toastClose: () => ipcRenderer.send('zr:toast-close'),
 });

@@ -48,16 +48,17 @@ const chromeExtensions = require('./src/main/chrome-extensions');
 const i18n = require('./src/main/i18n');
 const userScripts = require('./src/main/user-scripts');
 const quickLinks = require('./src/main/quick-links');
+const widgets = require('./src/main/widgets');
 const history = require('./src/main/history');
 const settings = require('./src/main/settings');
 const bookmarks = require('./src/main/bookmarks');
 const passwords = require('./src/main/passwords');
 const downloads = require('./src/main/downloads');
 const adblock = require('./src/main/adblock');
-const vpn = require('./src/main/vpn');
 const netlog = require('./src/main/netlog');
 const popover = require('./src/main/popover');
 const popupLayer = require('./src/main/popup-layer');
+const notifications = require('./src/main/notifications');
 const updater = require('./src/main/updater');
 const extPopup = require('./src/main/ext-popup');
 const wm = require('./src/main/window-manager');
@@ -88,21 +89,21 @@ if (!gotLock) {
     await loadExtensions();              // иконки/попапы из /extensions
     userScripts.init();                   // пользовательские JS/CSS по доменам
     quickLinks.init();                    // редактируемые быстрые ссылки стартовой страницы
+    widgets.init();                       // виджеты стартовой страницы (заметки, задачи, погода)
     history.init();                       // история посещений (Ctrl+H)
 
     i18n.init();                         // словари locales/*.json (10 языков)
     settings.init();                     // настройки (язык, тема, панель…)
     bookmarks.init();
     passwords.init();                   // safeStorage + passwords.json
-    vpn.init();                         // кэш серверов подписки
     downloads.init(mainSession);         // перехват will-download + история
     adblock.init(mainSession);           // блокировщик рекламы и трекеров
     netlog.hookSession(mainSession);     // сетевые логи
-    vpn.registerSession(mainSession);    // прокси применяется и к постоянной сессии
     updater.init();                     // автообновление через GitHub Releases
 
     registerIpc();                        // мосты main <-> renderer
-    popupLayer.init();                   // слой попапов поверх вкладок (меню ⋮, VPN, загрузки)
+    popupLayer.init();                   // слой попапов поверх вкладок (меню ⋮, загрузки)
+    notifications.init();                // фирменные MD3-тосты (полный экран, курсор, загрузки)
     tm.init();                           // подписки менеджера вкладок (сон, медиа)
     extPopup.init();                     // подписки popup'ов расширений
     popover.init();                      // подписки поповеров (загрузки, щит)
@@ -112,13 +113,12 @@ if (!gotLock) {
     // окнам и служебным страницам (effectiveTheme уезжает пакетом настроек).
     nativeTheme.on('updated', () => settings.broadcast());
 
-    // Инкогнито-партиции: свои перехватчики (загрузки, реклама, логи, VPN).
+    // Инкогнито-партиции: свои перехватчики (загрузки, реклама, логи).
     // Схемы zr:// и zirconium:// на партицию уже повесил window-manager.
     wm.on('session-created', ({ session: incognitoSession }) => {
       downloads.hookSession(incognitoSession);
       adblock.hookSession(incognitoSession);
       netlog.hookSession(incognitoSession);
-      vpn.registerSession(incognitoSession);
     });
 
     const main = wm.createMainWindow();  // BaseWindow + WebContentsView интерфейса

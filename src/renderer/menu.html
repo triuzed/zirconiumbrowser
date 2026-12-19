@@ -88,10 +88,6 @@
       color: var(--md-primary);
       font-weight: 700;
     }
-    .menu-item .mi-extra.vpn-on {
-      color: #7fce82;
-      font-weight: 700;
-    }
     .menu-item.disabled {
       opacity: 0.45;
     }
@@ -168,7 +164,7 @@
   <script>
     const zr = window.zirconium;
     let locale = { lang: 'en', dict: {} };
-    let state = { adblock: null, vpn: null, showBookmarksBar: false, activeTabId: null, hasVideo: false };
+    let state = { adblock: null, showBookmarksBar: false, activeTabId: null, hasVideo: false };
 
     const t = (key, params) => {
       const parts = key.split('.');
@@ -188,8 +184,8 @@
         '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>',
       shield:
         '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2l8 4v6c0 5-3.4 8.6-8 10-4.6-1.4-8-5-8-10V6l8-4z"/><polyline points="8.6 12.2 11 14.6 15.6 10"/></svg>',
-      vpn:
-        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19"/><path d="M12 2.5c2.7 2.6 4.2 6 4.2 9.5s-1.5 6.9-4.2 9.5c-2.7-2.6-4.2-6-4.2-9.5s1.5-6.9 4.2-9.5z"/></svg>',
+      history:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/><path d="M12 3a9 9 0 0 1 9 9"/></svg>',
       downloads:
         '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v11"/><polyline points="7 10 12 15 17 10"/><path d="M4 19.5h16"/></svg>',
       passwords:
@@ -275,23 +271,13 @@
         adItem.appendChild(adSwitch); // счётчик перед тумблером
       }
 
-      // 5) VPN / Proxy (● — подключено): открывает компактный поповер VPN.
-      // x=0 — main сам прикинет позицию кнопки VPN в шапке.
-      const vpn = state.vpn || {};
-      const vpnExtra = vpn.connected
-        ? (() => {
-            const el = document.createElement('span');
-            el.className = 'mi-extra vpn-on';
-            el.textContent = '●';
-            el.title = vpn.server ? vpn.server.name : '';
-            return el;
-          })()
-        : null;
-      item(ICONS.vpn, t('vpn.title'), vpnExtra, () => zr.vpnPopover(0));
-
-      // 6) Загрузки
+      // 5) Загрузки
       item(ICONS.downloads, t('downloads.title'), extraText('Ctrl+J'), () =>
         zr.newTab('zirconium://downloads/')
+      );
+      // 6) История (Ctrl+H)
+      item(ICONS.history, t('history.title'), extraText('Ctrl+H'), () =>
+        zr.newTab('zirconium://history/')
       );
       // 7) Пароли
       item(ICONS.passwords, t('passwords.title'), null, () =>
@@ -342,7 +328,6 @@
         if (data) {
           if (data.locale) locale = data.locale;
           state.adblock = data.adblock;
-          state.vpn = data.vpn;
           state.showBookmarksBar = !!(data.settings && data.settings.showBookmarksBar);
           state.activeTabId = data.activeTab ? data.activeTab.id : null;
           state.hasVideo = !!(data.activeTab && data.activeTab.hasVideo);
@@ -355,10 +340,6 @@
       // Живые обновления счётчиков и тумблеров, пока меню открыто.
       zr.onAdblockState((adblock) => {
         state.adblock = adblock;
-        render();
-      });
-      zr.onVpnState((vpn) => {
-        state.vpn = vpn;
         render();
       });
       zr.onSettings((payload) => {

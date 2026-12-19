@@ -56,6 +56,23 @@ function windowIcon(isIncognito) {
   return path.join(__dirname, '..', '..', 'icon.png');
 }
 
+/**
+ * Цвет фона интерфейса до первой отрисовки — под тему и стиль.
+ * Предотвращает белую вспышку при открытии окна в светлой/тёмной теме.
+ * Настройки подключаются лениво (без цикла зависимостей).
+ */
+function chromeColor(isIncognito) {
+  try {
+    const settings = require('./settings');
+    const light = settings.effectiveTheme() === 'light';
+    if (isIncognito) return light ? '#f8f9fa' : '#0d0e10';
+    if (settings.get().uiStyle === 'classic') return light ? '#ffffff' : '#202124';
+    return light ? '#f8f9fa' : '#111214';
+  } catch {
+    return isIncognito ? '#0d0e10' : '#111214';
+  }
+}
+
 const emitter = new EventEmitter();
 const records = new Map(); // id -> record
 let mainRecord = null;
@@ -68,6 +85,7 @@ function createWindow({ isIncognito = false } = {}) {
     isIncognito,
     partition: null, // заполняется для Инкогнито
     chromeHeight: DEFAULT_CHROME_HEIGHT,
+    htmlFullscreen: false, // сайт (видео) в полноэкранном режиме — шапка скрыта
     win: null,
     uiView: null,
   };
@@ -80,15 +98,21 @@ function createWindow({ isIncognito = false } = {}) {
     show: false,
     frame: false, // без системной рамки — рисуем свою шапку
     title: isIncognito ? 'Zirconium — Инкогнито' : 'Zirconium',
-    backgroundColor: isIncognito ? '#111214' : '#111214',
+    backgroundColor: isIncognito ? '#0d0e10' : '#111214',
     icon: windowIcon(isIncognito),
   });
 
   record.win.on('resize', () => relayout(record));
   record.win.on('maximize', () => sendWindowState(record));
   record.win.on('unmaximize', () => sendWindowState(record));
-  record.win.on('enter-full-screen', () => sendWindowState(record));
-  record.win.on('leave-full-screen', () => sendWindowState(record));
+  record.win.on('enter-full-screen', () => {
+    sendWindowState(record);
+    emitter.emit('fullscreen-changed', { winId: record.id, fullscreen: true });
+  });
+  record.win.on('leave-full-screen', () => {
+    sendWindowState(record);
+    emitter.emit('fullscreen-changed', { winId: record.id, fullscreen: false });
+  });
   record.win.on('closed', () => handleClose(record));
 
   record.uiView = new WebContentsView({
@@ -100,8 +124,15 @@ function createWindow({ isIncognito = false } = {}) {
       // Интерфейс всех окон живёт в постоянной сессии — так же, как страницы:
       // единый набор протоколов и cookies для служебных запросов интерфейса.
       partition: MAIN_PARTITION,
+      // без белой вспышки при открытии окна (цвет под тему/стиль)
+      backgroundColor: chromeColor(isIncognito),
     },
   });
+  try {
+    record.uiView.webContents.setBackgroundColor(chromeColor(isIncognito));
+  } catch {
+    /* цвет не критичен */
+  }
   record.win.contentView.addChildView(record.uiView);
   record.uiView.webContents.loadURL(
     isIncognito ? 'zr://ui/index.html?incognito=1' : 'zr://ui/index.html'
@@ -169,6 +200,16 @@ function createIncognitoWindow() {
 function relayout(record) {
   if (!record.win || !record.uiView) return;
   const [w, h] = record.win.getContentSize();
+
+  // Сайт в полноэкранном режиме (видео на весь экран): интерфейс
+  // полностью уходит, страница занимает всё окно — как в больших
+  // браузерах (иначе верхняя строка браузера висела над видео YouTube).
+  if (record.htmlFullscreen) {
+    record.uiView.setBounds({ x: 0, y: 0, width: w, height: 0 });
+    emitter.emit('relayout', { winId: record.id, bounds: { x: 0, y: 0, width: w, height: h } });
+    return;
+  }
+
   record.uiView.setBounds({ x: 0, y: 0, width: w, height: record.chromeHeight });
   const bounds = {
     x: 0,
@@ -177,6 +218,27 @@ function relayout(record) {
     height: Math.max(0, h - record.chromeHeight),
   };
   emitter.emit('relayout', { winId: record.id, bounds });
+}
+
+/**
+ * Сайт включил (on=true) / выключил полноэкранный режим видео
+ * (Element.requestFullscreen): интерфейс браузера скрывается, активная
+ * страница разворачивается на всё окно. Вызывается из tab-manager
+ * по событиям webContents enter/leave-html-full-screen.
+ */
+function setHtmlFullscreen(winId, on) {
+  const record = records.get(winId);
+  if (!record || !record.win || !record.uiView) return;
+  const next = !!on;
+  if (record.htmlFullscreen === next) return;
+  record.htmlFullscreen = next;
+  try {
+    record.uiView.setVisible(!next);
+  } catch {
+    /* окно могло закрыться */
+  }
+  relayout(record);
+  emitter.emit('html-fullscreen-changed', { winId, fullscreen: next });
 }
 
 /** Renderer измеряет фактическую высоту шапки и присылает её по IPC. */
@@ -195,6 +257,7 @@ function getPageBounds(winId) {
   const record = records.get(winId);
   if (!record || !record.win) return { x: 0, y: 0, width: 0, height: 0 };
   const [w, h] = record.win.getContentSize();
+  if (record.htmlFullscreen) return { x: 0, y: 0, width: w, height: h };
   return {
     x: 0,
     y: record.chromeHeight,
@@ -270,7 +333,7 @@ function getBySender(sender) {
     const ui = record.uiView && record.uiView.webContents;
     if (ui && ui.id === sender.id) return record;
   }
-  // Попапы (меню ⋮, VPN, загрузки, расширения) — дочерние виды окна:
+  // Попапы (меню ⋮, загрузки, расширения) — дочерние виды окна:
   // их webContents тоже должен находить sender (zr:new-tab и т.п.).
   return getByWebContentsId(sender.id);
 }
@@ -348,6 +411,7 @@ module.exports = {
   moveWindowBy,
   endWindowDrag,
   setChromeHeight,
+  setHtmlFullscreen,
   getPageBounds,
   sendWindowState,
   sendToAllWindows,

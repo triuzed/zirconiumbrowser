@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zirconium</title>
+  <link rel="stylesheet" href="md3.css" />
+  <script src="theme.js"></script>
+  <style>
+    /* ---- Уведомление Zirconium (MD3 Expressive) ----
+       Тост занимает весь WebContentsView (380×64), само окно вида
+       скруглено на 16px в main — работает даже поверх полноэкранного
+       видео. Клики работают без захвата фокуса ввода. */
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+    }
+    body {
+      display: flex;
+      align-items: stretch;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      overflow: hidden;
+      user-select: none;
+      font: 13px/1.4 'Segoe UI', system-ui, -apple-system, sans-serif;
+      border-radius: 16px;
+      outline: 1px solid var(--md-outline-variant);
+      outline-offset: -1px;
+      cursor: default;
+      -webkit-app-region: no-drag;
+    }
+
+    .toast {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 16px 0 12px;
+      animation: toast-in 0.32s cubic-bezier(0.2, 0, 0, 1);
+    }
+
+    @keyframes toast-in {
+      from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.96);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    /* Фирменная фигурная иконка MD3 Expressive: squircle-контейнер */
+    .t-icon {
+      flex: 0 0 36px;
+      width: 36px;
+      height: 36px;
+      display: grid;
+      place-items: center;
+      border-radius: 12px;
+      background: var(--md-primary-container);
+      color: var(--md-on-primary-container);
+      transition: border-radius 0.4s cubic-bezier(0.2, 0, 0, 1);
+    }
+    .toast:hover .t-icon {
+      border-radius: 18px 6px 18px 6px; /* мягкий морфинг при наведении */
+    }
+
+    .toast.error .t-icon {
+      background: rgba(242, 184, 181, 0.16);
+      color: var(--md-error);
+    }
+    .toast.pointer .t-icon {
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+    }
+
+    .t-text {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .t-title {
+      font-size: 13px;
+      font-weight: 600;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: var(--md-on-surface);
+    }
+
+    .t-hint {
+      font-size: 11.5px;
+      color: var(--md-on-surface-variant);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+    .t-hint:empty {
+      display: none;
+    }
+
+    /* Подсветка клавиши в подсказке — MD3-клавиша */
+    .t-hint kbd {
+      display: inline-block;
+      padding: 0 5px;
+      margin-right: 1px;
+      border-radius: 5px;
+      background: var(--md-surface-container-highest);
+      border: 1px solid var(--md-outline);
+      font: 600 10px/14px 'Segoe UI', system-ui, sans-serif;
+      color: var(--md-on-surface);
+    }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast" role="alert">
+    <span id="t-icon" class="t-icon" aria-hidden="true"></span>
+    <span class="t-text">
+      <span id="t-title" class="t-title"></span>
+      <span id="t-hint" class="t-hint"></span>
+    </span>
+  </div>
+
+  <script>
+    'use strict';
+    const zr = window.zirconium;
+
+    const ICONS = {
+      fullscreen:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>',
+      pointer:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3l14 7-6.2 1.8L11 18z"/><path d="M13 13l6 6"/></svg>',
+      download:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+      error:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>',
+      info:
+        '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>',
+    };
+
+    function render(data) {
+      if (!data) return;
+      const kind = ICONS[data.kind] ? data.kind : 'info';
+      document.getElementById('toast').className = 'toast ' + kind;
+      document.getElementById('t-icon').innerHTML = ICONS[kind];
+      document.getElementById('t-title').textContent = data.title || '';
+      // В подсказке подсвечиваем упоминаемые клавиши (Esc / F11)
+      const hint = String(data.hint || '');
+      const hintEl = document.getElementById('t-hint');
+      hintEl.textContent = '';
+      const keyMatch = hint.match(/^(.*?)(Esc|Échap|F11)(.*)$/);
+      if (keyMatch && keyMatch[1] !== undefined) {
+        hintEl.append(
+          document.createTextNode(keyMatch[1]),
+          (() => {
+            const kbd = document.createElement('kbd');
+            kbd.textContent = keyMatch[2];
+            return kbd;
+          })(),
+          document.createTextNode(keyMatch[3])
+        );
+      } else {
+        hintEl.textContent = hint;
+      }
+    }
+
+    if (zr && typeof zr.onToastData === 'function') {
+      zr.onToastData(render);
+      // main шлёт данные сразу после загрузки страницы
+      if (typeof zr.getToastData === 'function') {
+        zr.getToastData().then(render).catch(() => {});
+      }
+    }
+
+    // Клик по тосту закрывает его раньше времени
+    document.addEventListener('click', () => {
+      if (zr && typeof zr.toastClose === 'function') zr.toastClose();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && zr && typeof zr.toastClose === 'function') {
+        zr.toastClose();
+      }
+    });
+  </script>
+</body>
+</html>

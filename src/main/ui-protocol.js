@@ -4,11 +4,11 @@
  * UiProtocol — локальные привилегированные схемы браузера.
  *
  *   zr://ui/<файл>          — файлы интерфейса из src/renderer/ (шапка, вкладки,
- *                            поповеры загрузок/щита, краш-окно, ассеты)
+ *                            поповеры загрузок, краш-окно, ассеты)
  *   zirconium://newtab/    — фирменная страница «Новая вкладка» (вкладкой)
  *   zirconium://settings/  — настройки (вкладкой)
- *   zirconium://vpn/       — клиент VPN/прокси по подписке (вкладкой)
  *   zirconium://downloads/ — менеджер загрузок: поиск по истории (вкладкой)
+ *   zirconium://history/   — история посещений (вкладкой)
  *   zirconium://netlog/    — сетевые логи (вкладкой)
  *   zirconium://crash/     — краш-экран вкладки после падения рендер-процесса
  *
@@ -78,7 +78,6 @@ function servePages(request) {
   const pages = {
     newtab: 'newtab.html',
     settings: 'settings.html',
-    vpn: 'vpn.html',
     downloads: 'downloads.html',
     history: 'history.html',
     netlog: 'netlog.html',

@@ -9,7 +9,7 @@
  * Локаль (язык + словарь) едет тем же пакетом настроек — смена
  * применяется мгновенно.
  */
-import { state, setState } from './modules/store.js';
+import { state, setState, activeTab, isInternalUrl } from './modules/store.js';
 import { setLocale, applyI18n } from './modules/i18n.js';
 import { initHeader } from './modules/header.js';
 import { initMenu } from './modules/menu.js';
@@ -57,7 +57,6 @@ zr.onSettings((payload) => {
 zr.onBookmarks(({ items }) => setState({ bookmarks: items }));
 zr.onExtensions(({ items }) => setState({ extensions: items }));
 zr.onAdblockState((adblock) => setState({ adblock })); // счётчик в меню ⋮
-zr.onVpnState((vpn) => setState({ vpn })); // статус кнопки VPN + поповер
 zr.onDownloadsRing((ring) => setState({ downloadsRing: ring })); // кнопка загрузок
 
 // 2. Панели интерфейса.
@@ -93,6 +92,13 @@ document.addEventListener('keydown', (event) => {
   } else if (mod && event.shiftKey && key === 'r') {
     event.preventDefault();
     if (activeId != null) zr.pageAction(activeId, 'reload-hard'); // Ctrl+Shift+R
+  } else if (mod && key === 'd') {
+    event.preventDefault();
+    // Ctrl+D — добавить/убрать текущую страницу из закладок
+    const tab = activeTab();
+    if (tab && tab.url && !isInternalUrl(tab.url)) {
+      zr.toggleBookmark(tab.url, tab.title, tab.favicon);
+    }
   } else if (mod && key === 't') {
     event.preventDefault();
     zr.newTab(); // Ctrl+T
@@ -117,6 +123,9 @@ document.addEventListener('keydown', (event) => {
   } else if ((mod && key === 'r') || event.key === 'F5') {
     event.preventDefault();
     if (activeId != null) zr.pageAction(activeId, 'reload'); // F5 / Ctrl+R
+  } else if (event.key === 'F11') {
+    event.preventDefault();
+    zr.toggleFullscreen(); // F11 — полноэкранный режим окна (и из UI)
   } else if (mod && key === 'tab') {
     event.preventDefault();
     // Ctrl+Tab / Ctrl+Shift+Tab — соседняя вкладка

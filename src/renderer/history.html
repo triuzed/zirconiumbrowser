@@ -36,13 +36,41 @@
       font-size: 22px;
       font-weight: 500;
     }
+    .count {
+      margin-left: auto;
+      font-size: 12px;
+      color: var(--md-text-faint);
+      font-variant-numeric: tabular-nums;
+    }
     .toolbar {
       display: flex;
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 18px;
     }
     .toolbar .md3-input {
       flex: 1;
+    }
+
+    /* Группа по дням */
+    .day {
+      margin: 0 0 18px;
+    }
+    .day-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 0 4px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+    }
+    .day-title::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--md-outline-variant);
     }
     .row {
       display: flex;
@@ -73,9 +101,14 @@
       width: 20px;
       height: 20px;
     }
+    .ico svg {
+      width: 18px;
+      height: 18px;
+    }
     .mid {
       flex: 1;
       min-width: 0;
+      cursor: default;
     }
     .title {
       font-size: 13.5px;
@@ -98,6 +131,27 @@
       color: var(--md-on-surface-variant);
       font-variant-numeric: tabular-nums;
     }
+    .del {
+      flex: 0 0 auto;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border: none;
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--md-text-faint);
+      font-size: 16px;
+      opacity: 0;
+      transition: opacity 0.12s ease, color 0.12s ease;
+    }
+    .row:hover .del {
+      opacity: 1;
+    }
+    .del:hover {
+      color: var(--md-error);
+      background: var(--md-pressed);
+    }
     .empty {
       padding: 40px 16px;
       text-align: center;
@@ -113,6 +167,7 @@
         <img src="assets/icon.png" alt="Zirconium" style="width: 26px; height: 26px; border-radius: 6px" />
       </div>
       <h1 id="title">История</h1>
+      <span class="count" id="count"></span>
     </header>
 
     <div class="toolbar">
@@ -130,15 +185,17 @@
     let items = [];
     const $ = (id) => document.getElementById(id);
 
-    const t = (key) => {
+    const t = (key, params) => {
       const parts = key.split('.');
       let node = locale.dict;
       for (const p of parts) node = node && node[p];
-      return typeof node === 'string' ? node : key;
+      let text = typeof node === 'string' ? node : key;
+      if (params) for (const [k, v] of Object.entries(params)) text = text.split(`{${k}}`).join(String(v));
+      return text;
     };
 
     const GLOBE_SVG =
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>';
 
     function faviconOf(url) {
       try {
@@ -149,12 +206,45 @@
       }
     }
 
+    /** Заголовок группы по дате: Сегодня / Вчера / … */
+    function dayLabel(ts) {
+      const date = new Date(ts);
+      const now = new Date();
+      const startOf = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+      const diffDays = Math.round((startOf(now) - startOf(date)) / 86400000);
+      if (diffDays === 0) return t('history.today');
+      if (diffDays === 1) return t('history.yesterday');
+      return date.toLocaleDateString(locale.lang || 'en', {
+        day: 'numeric',
+        month: 'long',
+        year: date.getFullYear() === now.getFullYear() ? undefined : 'numeric',
+      });
+    }
+
     function render() {
       const box = $('list');
       box.textContent = '';
       const visible = items.slice(0, 400);
       $('empty').classList.toggle('hidden', visible.length > 0);
+      $('count').textContent = visible.length
+        ? t('history.count', { count: visible.length })
+        : '';
+
+      let currentDay = null;
+      let group = null;
       for (const item of visible) {
+        const label = dayLabel(item.ts);
+        if (label !== currentDay) {
+          currentDay = label;
+          group = document.createElement('section');
+          group.className = 'day';
+          const title = document.createElement('div');
+          title.className = 'day-title';
+          title.textContent = label;
+          group.appendChild(title);
+          box.appendChild(group);
+        }
+
         const row = document.createElement('div');
         row.className = 'row';
 
@@ -163,6 +253,7 @@
         const img = document.createElement('img');
         img.src = faviconOf(item.url);
         img.alt = '';
+        img.loading = 'lazy';
         img.addEventListener('error', () => {
           ico.innerHTML = GLOBE_SVG;
         });
@@ -170,6 +261,7 @@
 
         const mid = document.createElement('div');
         mid.className = 'mid';
+        mid.title = item.url;
         const title = document.createElement('div');
         title.className = 'title';
         title.textContent = item.title || item.url;
@@ -180,13 +272,35 @@
 
         const when = document.createElement('span');
         when.className = 'when';
-        when.textContent = new Date(item.ts).toLocaleString(locale.lang || 'en');
+        when.textContent = new Date(item.ts).toLocaleTimeString(locale.lang || 'en', {
+          hour: '2-digit',
+          minute: '2-digit',
+        });
 
-        row.append(ico, mid, when);
+        const del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del';
+        del.textContent = '×';
+        del.title = t('common.delete');
+        del.addEventListener('click', async (event) => {
+          event.stopPropagation();
+          if (!bridge || !bridge.historyRemove) return;
+          try {
+            const res = await bridge.historyRemove(item.id);
+            if (res && res.ok) {
+              items = items.filter((x) => x.id !== item.id);
+              render();
+            }
+          } catch {
+            /* страница могла закрыться */
+          }
+        });
+
+        row.append(ico, mid, when, del);
         row.addEventListener('click', () => {
           location.href = item.url;
         });
-        box.appendChild(row);
+        group.appendChild(row);
       }
     }
 
@@ -219,9 +333,15 @@
 
       $('filter').addEventListener('input', refresh);
       $('clear').addEventListener('click', async () => {
-        await bridge.historyClear();
-        items = [];
-        render();
+        if (!window.confirm(t('history.confirmClear'))) return;
+        if (!bridge || !bridge.historyClear) return;
+        try {
+          await bridge.historyClear();
+          items = [];
+          render();
+        } catch {
+          /* страница могла закрыться */
+        }
       });
       await refresh();
     })();

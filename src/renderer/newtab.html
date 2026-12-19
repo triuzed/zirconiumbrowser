@@ -291,6 +291,305 @@
       border-radius: 8px;
     }
 
+    /* ---- Виджеты стартовой страницы (MD3-карточки) ---- */
+    #widgets {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      width: min(760px, 92vw);
+      margin-top: 6px;
+    }
+    @media (max-width: 660px) {
+      #widgets {
+        grid-template-columns: 1fr;
+      }
+    }
+    .widget {
+      min-height: 172px;
+      padding: 16px 18px;
+      border-radius: 16px;
+      background: var(--md-surface-container);
+      border: 1px solid var(--md-outline-variant);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: left;
+    }
+    html[data-style='classic'] .widget {
+      border-radius: 8px;
+    }
+    .w-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .w-title {
+      flex: 1;
+      min-width: 0;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--md-on-surface-variant);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-saved {
+      flex: 0 0 auto;
+      font-size: 11.5px;
+      color: var(--md-success);
+    }
+    .w-city {
+      flex: 0 0 auto;
+      max-width: 46%;
+      height: 28px;
+      padding: 0 12px;
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 9999px;
+      background: transparent;
+      color: var(--md-on-surface-variant);
+      font: 12px 'Segoe UI', system-ui, sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: color 0.12s ease, border-color 0.12s ease;
+    }
+    .w-city:hover {
+      color: var(--md-on-surface);
+      border-color: var(--md-primary);
+    }
+    .w-city-input {
+      flex: 1;
+      min-width: 0;
+      height: 28px;
+      padding: 0 12px;
+      border: 1px solid var(--md-primary);
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font: 12px 'Segoe UI', system-ui, sans-serif;
+      outline: none;
+      user-select: text;
+    }
+    .w-weather-now {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .w-weather-ico {
+      width: 46px;
+      height: 46px;
+      display: grid;
+      place-items: center;
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-primary);
+    }
+    .w-temp {
+      font-size: 26px;
+      font-weight: 300;
+      color: var(--md-on-surface);
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+    }
+    .w-desc {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--md-on-surface-variant);
+    }
+    .w-meta {
+      font-size: 12px;
+      color: var(--md-text-faint);
+    }
+    .w-empty {
+      font-size: 12.5px;
+      color: var(--md-text-faint);
+      padding: 6px 2px;
+    }
+    /* списки (топ сайтов / задачи) */
+    .w-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      overflow-y: auto;
+      min-height: 0;
+    }
+    .w-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 40px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--md-on-surface);
+      text-align: left;
+      transition: background 0.12s ease;
+    }
+    .w-row:hover {
+      background: var(--md-hover);
+    }
+    .w-row-ico {
+      flex: 0 0 auto;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--md-surface-container-highest);
+      color: var(--md-on-surface-variant);
+      overflow: hidden;
+    }
+    .w-row-ico img {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+    }
+    .w-row-ico svg {
+      width: 15px;
+      height: 15px;
+    }
+    .w-row-mid {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .w-row-name {
+      font-size: 12.5px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-row-sub {
+      font-size: 11px;
+      color: var(--md-text-faint);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-row-count {
+      flex: 0 0 auto;
+      font-size: 11px;
+      color: var(--md-text-faint);
+      font-variant-numeric: tabular-nums;
+    }
+    /* заметки */
+    .w-notes {
+      flex: 1;
+      min-height: 120px;
+      max-height: 280px;
+      padding: 12px 14px;
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 12px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font: 13px/1.55 'Segoe UI', system-ui, sans-serif;
+      outline: none;
+      resize: vertical;
+      user-select: text;
+    }
+    .w-notes:focus {
+      border-color: var(--md-primary);
+    }
+    /* задачи */
+    .w-task-add {
+      display: flex;
+      gap: 8px;
+    }
+    .w-task-add input {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      padding: 0 14px;
+      border: 1px solid var(--md-outline-variant);
+      border-radius: 9999px;
+      background: var(--md-surface-container-high);
+      color: var(--md-on-surface);
+      font-size: 12.5px;
+      outline: none;
+      user-select: text;
+    }
+    .w-task-add input:focus {
+      border-color: var(--md-primary);
+    }
+    .w-task-add button {
+      flex: 0 0 auto;
+      width: 36px;
+      height: 36px;
+      border: none;
+      border-radius: 9999px;
+      background: var(--md-primary);
+      color: var(--md-on-primary);
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+    }
+    .w-task-add button:hover {
+      opacity: 0.92;
+    }
+    .w-task {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 34px;
+      padding: 0 6px;
+      border-radius: 10px;
+    }
+    .w-task:hover {
+      background: var(--md-hover);
+    }
+    .w-check {
+      flex: 0 0 auto;
+      width: 20px;
+      height: 20px;
+      border: 2px solid var(--md-outline);
+      border-radius: 50%;
+      background: transparent;
+      color: var(--md-on-primary);
+      font-size: 11px;
+      display: grid;
+      place-items: center;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    .w-task.done .w-check {
+      background: var(--md-primary);
+      border-color: var(--md-primary);
+    }
+    .w-task-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .w-task.done .w-task-text {
+      color: var(--md-text-faint);
+      text-decoration: line-through;
+    }
+    .w-task-x {
+      flex: 0 0 auto;
+      width: 22px;
+      height: 22px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--md-text-faint);
+      font-size: 15px;
+      display: none;
+      place-items: center;
+    }
+    .w-task:hover .w-task-x {
+      display: grid;
+    }
+    .w-task-x:hover {
+      color: var(--md-error);
+    }
+
     .hint {
       margin: 2px 0 0;
       font-size: 13px;
@@ -341,6 +640,54 @@
     <!-- Быстрые ссылки: реальные фавиконки Google s2 + «+ Добавить сайт» -->
     <div id="links"></div>
 
+    <!-- Виджеты: погода, топ сайтов, заметки, задачи
+         (тумблеры в Настройках; в окнах Инкогнито скрыты — приватность) -->
+    <div id="widgets" class="hidden">
+      <section class="widget" id="widget-weather">
+        <div class="w-head">
+          <span class="w-title" id="w-weather-title">Погода</span>
+          <button class="w-city" id="w-city-btn" type="button"></button>
+          <input class="w-city-input hidden" id="w-city-input" type="text" spellcheck="false" />
+        </div>
+        <div class="w-weather-now" id="w-weather-now">
+          <span class="w-weather-ico" id="w-weather-ico"></span>
+          <div>
+            <div class="w-temp" id="w-temp">—</div>
+            <div class="w-desc" id="w-desc"></div>
+          </div>
+        </div>
+        <div class="w-meta" id="w-meta"></div>
+      </section>
+
+      <section class="widget" id="widget-topsites">
+        <div class="w-head">
+          <span class="w-title" id="w-topsites-title">Топ сайтов</span>
+        </div>
+        <div class="w-list" id="w-topsites-list"></div>
+        <div class="w-empty hidden" id="w-topsites-empty"></div>
+      </section>
+
+      <section class="widget" id="widget-notes">
+        <div class="w-head">
+          <span class="w-title" id="w-notes-title">Заметки</span>
+          <span class="w-saved hidden" id="w-notes-saved"></span>
+        </div>
+        <textarea class="w-notes" id="w-notes" spellcheck="false"></textarea>
+      </section>
+
+      <section class="widget" id="widget-tasks">
+        <div class="w-head">
+          <span class="w-title" id="w-tasks-title">Задачи</span>
+          <span class="w-row-count" id="w-tasks-count"></span>
+        </div>
+        <div class="w-task-add">
+          <input id="w-task-input" type="text" spellcheck="false" />
+          <button id="w-task-add" type="button">+</button>
+        </div>
+        <div class="w-list" id="w-tasks-list"></div>
+      </section>
+    </div>
+
     <p class="hint" id="hint">По-настоящему ваш браузер</p>
   </main>
 
@@ -383,7 +730,7 @@
       } catch {
         /* вне Zirconium — дефолты */
       }
-      const settings = (cfg && cfg.settings) || {};
+      let settings = (cfg && cfg.settings) || {};
       const locale = (cfg && cfg.locale) || { lang: 'en', dict: {} };
       const t = (key, params) => {
         const parts = key.split('.');
@@ -603,9 +950,345 @@
         }
       });
 
-      // ---- мгновенное применение настроек (язык/фон/часы/ссылки) ----
+      // ---- виджеты стартовой страницы: погода, топ сайтов, заметки, задачи ----
+      let widgetData = { notes: '', city: '', cityCoords: null, tasks: [] };
+      let notesTimer = null;
+      let notesSavedTimer = null;
+
+      const widgetEnabled = (name) => {
+        const conf = (settings && settings.newtabWidgets) || {};
+        return conf[name] !== false;
+      };
+
+      function applyWidgetVisibility() {
+        const any = !isIncognito && ['weather', 'topsites', 'notes', 'tasks'].some(widgetEnabled);
+        $('widgets').classList.toggle('hidden', !any);
+        if (isIncognito || !any) return;
+        $('widget-weather').classList.toggle('hidden', !widgetEnabled('weather'));
+        $('widget-topsites').classList.toggle('hidden', !widgetEnabled('topsites'));
+        $('widget-notes').classList.toggle('hidden', !widgetEnabled('notes'));
+        $('widget-tasks').classList.toggle('hidden', !widgetEnabled('tasks'));
+      }
+
+      function translateWidgets() {
+        $('w-weather-title').textContent = t('widgets.weather');
+        $('w-topsites-title').textContent = t('widgets.topSites');
+        $('w-notes-title').textContent = t('widgets.notes');
+        $('w-tasks-title').textContent = t('widgets.tasks');
+        $('w-notes-saved').textContent = t('widgets.saved');
+        $('w-notes').placeholder = t('widgets.notesPlaceholder');
+        $('w-task-input').placeholder = t('widgets.tasksPlaceholder');
+        $('w-city-input').placeholder = t('widgets.cityPlaceholder');
+        $('w-topsites-empty').textContent = t('widgets.topSitesEmpty');
+      }
+
+      // ---------- Погода: open-meteo (без ключей API), город настраивается ----------
+      const W_ICONS = {
+        clear:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2.5" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="7" y2="7"/><line x1="17" y1="17" x2="18.7" y2="18.7"/><line x1="5.3" y1="18.7" x2="7" y2="17"/><line x1="17" y1="7" x2="18.7" y2="5.3"/></svg>',
+        partlyCloudy:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="8" cy="8" r="3.2"/><line x1="8" y1="1.8" x2="8" y2="3.4"/><line x1="1.8" y1="8" x2="3.4" y2="8"/><line x1="3.4" y1="3.4" x2="4.6" y2="4.6"/><path d="M7 20a4 4 0 0 1-.7-7.94A5.5 5.5 0 0 1 17 13.6 3.5 3.5 0 0 1 16.5 20z" stroke-linejoin="round"/></svg>',
+        cloudy:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 12.5 4 4 0 0 0 6.5 19z"/></svg>',
+        fog:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 15a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 8.5 4 4 0 0 0 6.5 15z"/><line x1="4" y1="18.5" x2="20" y2="18.5"/><line x1="7" y1="21.5" x2="17" y2="21.5"/></svg>',
+        drizzle:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 14a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 7.5 4 4 0 0 0 6.5 14z"/><line x1="8" y1="17.5" x2="8" y2="18.5"/><line x1="12" y1="17.5" x2="12" y2="18.5"/><line x1="16" y1="17.5" x2="16" y2="18.5"/></svg>',
+        rain:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 13a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 6.5 4 4 0 0 0 6.5 13z"/><line x1="8" y1="16" x2="6.5" y2="21"/><line x1="12" y1="16" x2="10.5" y2="21"/><line x1="16" y1="16" x2="14.5" y2="21"/></svg>',
+        showers:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 12a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 5.5 4 4 0 0 0 6.5 12z"/><line x1="7" y1="15" x2="5" y2="21"/><line x1="11.5" y1="15" x2="9.5" y2="21"/><line x1="16" y1="15" x2="14" y2="21"/><line x1="20" y1="14" x2="19" y2="17"/></svg>',
+        snow:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 13a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 6.5 4 4 0 0 0 6.5 13z"/><line x1="8" y1="17.5" x2="8" y2="17.6"/><line x1="12" y1="19" x2="12" y2="19.1"/><line x1="16" y1="17.5" x2="16" y2="17.6"/></svg>',
+        thunder:
+          '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 12a4.5 4.5 0 0 0 .9-8.9A7 7 0 0 0 4.4 5.5 4 4 0 0 0 6.5 12z"/><polygon points="12.5 12.5 9.5 17.5 12 17.5 11 21.5 15 16 12.7 16 14.5 12.5" fill="currentColor" stroke-width="1"/></svg>',
+      };
+
+      const weatherGroup = (code) => {
+        if (code === 0 || code === 1) return 'clear';
+        if (code === 2) return 'partlyCloudy';
+        if (code === 3) return 'cloudy';
+        if (code === 45 || code === 48) return 'fog';
+        if (code >= 51 && code <= 57) return 'drizzle';
+        if ((code >= 61 && code <= 67)) return 'rain';
+        if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'snow';
+        if (code >= 80 && code <= 82) return 'showers';
+        if (code >= 95) return 'thunder';
+        return 'cloudy';
+      };
+
+      function renderWeather(current) {
+        if (!current) {
+          $('w-weather-now').classList.add('hidden');
+          $('w-meta').textContent = widgetData.city ? t('widgets.weatherOff') : '';
+          return;
+        }
+        $('w-weather-now').classList.remove('hidden');
+        const group = weatherGroup(current.weather_code);
+        $('w-weather-ico').innerHTML = W_ICONS[group] || W_ICONS.cloudy;
+        $('w-temp').textContent = `${Math.round(current.temperature_2m)}°C`;
+        $('w-desc').textContent = t('weather.' + group);
+        $('w-meta').textContent =
+          `${t('widgets.feelsLike')} ${Math.round(current.apparent_temperature)}°C · ` +
+          `${t('widgets.wind')} ${Math.round(current.wind_speed_10m)} ${t('widgets.windUnit')}`;
+      }
+
+      async function loadWeather(force) {
+        if (isIncognito || !widgetEnabled('weather')) return;
+        $('w-city-btn').textContent = widgetData.city || t('widgets.pickCity');
+        if (!widgetData.city) {
+          renderWeather(null);
+          return;
+        }
+        $('w-meta').textContent = t('common.loading');
+        try {
+          // таймаут 10 с: без него при зависшем соединении виджет навечно
+          // останется в состоянии «Загрузка…»
+          const fetchOpts = { signal: AbortSignal.timeout(10000) };
+          let coords = force ? null : widgetData.cityCoords;
+          if (!coords || coords.name !== widgetData.city) {
+            const geo = await fetch(
+              `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(
+                widgetData.city
+              )}&count=1&language=${encodeURIComponent(locale.lang || 'en')}`,
+              fetchOpts
+            ).then((r) => r.json());
+            const hit = geo && geo.results && geo.results[0];
+            if (!hit) throw new Error('city not found');
+            coords = { name: widgetData.city, lat: hit.latitude, lon: hit.longitude };
+            widgetData.cityCoords = coords;
+            if (bridge && bridge.widgetsSave) {
+              bridge.widgetsSave({ cityCoords: coords }).catch(() => {});
+            }
+          }
+          const weather = await fetch(
+            `https://api.open-meteo.com/v1/forecast?latitude=${coords.lat}&longitude=${coords.lon}` +
+              '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m',
+            fetchOpts
+          ).then((r) => r.json());
+          if (weather && weather.current) renderWeather(weather.current);
+          else renderWeather(null);
+        } catch {
+          renderWeather(null);
+        }
+      }
+
+      function editCity() {
+        const input = $('w-city-input');
+        $('w-city-btn').classList.add('hidden');
+        input.classList.remove('hidden');
+        input.value = widgetData.city || '';
+        input.focus();
+        input.select();
+      }
+
+      async function commitCity() {
+        const input = $('w-city-input');
+        if (input.classList.contains('hidden')) return; // уже закрыт (Enter + blur)
+        const value = input.value.trim().slice(0, 60);
+        input.classList.add('hidden');
+        $('w-city-btn').classList.remove('hidden');
+        if (value && value !== widgetData.city) {
+          widgetData.city = value;
+          widgetData.cityCoords = null;
+          if (bridge && bridge.widgetsSave) {
+            await bridge.widgetsSave({ city: value }).catch(() => {});
+          }
+          loadWeather(true);
+        }
+      }
+
+      // ---------- Заметки (автосохранение) ----------
+      function initNotes() {
+        const area = $('w-notes');
+        area.value = widgetData.notes;
+        area.addEventListener('input', () => {
+          clearTimeout(notesTimer);
+          notesTimer = setTimeout(async () => {
+            widgetData.notes = area.value;
+            if (bridge && bridge.widgetsSave) {
+              try {
+                await bridge.widgetsSave({ notes: area.value });
+                const saved = $('w-notes-saved');
+                saved.classList.remove('hidden');
+                clearTimeout(notesSavedTimer);
+                notesSavedTimer = setTimeout(() => saved.classList.add('hidden'), 1400);
+              } catch {
+                /* попробуем при следующем вводе */
+              }
+            }
+          }, 700);
+        });
+      }
+
+      // ---------- Топ сайтов (из истории посещений) ----------
+      function renderTopSites(sites) {
+        const box = $('w-topsites-list');
+        box.textContent = '';
+        const visible = (sites || []).slice(0, 6);
+        $('w-topsites-empty').classList.toggle('hidden', visible.length > 0);
+        for (const site of visible) {
+          const row = document.createElement('button');
+          row.className = 'w-row';
+          row.type = 'button';
+          const ico = document.createElement('span');
+          ico.className = 'w-row-ico';
+          const img = document.createElement('img');
+          img.src = faviconOf(site.url);
+          img.alt = '';
+          img.loading = 'lazy';
+          img.addEventListener('error', () => {
+            ico.innerHTML = GLOBE_SVG;
+          });
+          ico.appendChild(img);
+          const mid = document.createElement('span');
+          mid.className = 'w-row-mid';
+          const host = document.createElement('span');
+          host.className = 'w-row-name';
+          host.textContent = site.host;
+          const sub = document.createElement('span');
+          sub.className = 'w-row-sub';
+          sub.textContent = site.title || site.host;
+          mid.append(host, sub);
+          const count = document.createElement('span');
+          count.className = 'w-row-count';
+          count.textContent = t('widgets.visits', { count: site.count });
+          row.append(ico, mid, count);
+          row.addEventListener('click', () => {
+            location.href = site.url;
+          });
+          box.appendChild(row);
+        }
+      }
+
+      // ---------- Задачи ----------
+      async function saveTasks() {
+        if (!bridge || !bridge.widgetsSave) return;
+        try {
+          await bridge.widgetsSave({ tasks: widgetData.tasks });
+        } catch {
+          /* попробуем при следующем изменении */
+        }
+      }
+
+      function renderTasks() {
+        const box = $('w-tasks-list');
+        box.textContent = '';
+        const tasks = widgetData.tasks || [];
+        const left = tasks.filter((x) => !x.done).length;
+        $('w-tasks-count').textContent = tasks.length
+          ? t('widgets.tasksLeft', { count: left })
+          : '';
+        for (const task of tasks) {
+          const row = document.createElement('div');
+          row.className = 'w-task' + (task.done ? ' done' : '');
+          const check = document.createElement('button');
+          check.type = 'button';
+          check.className = 'w-check';
+          check.textContent = task.done ? '✓' : '';
+          check.addEventListener('click', async () => {
+            task.done = !task.done;
+            await saveTasks();
+            renderTasks();
+          });
+          const text = document.createElement('span');
+          text.className = 'w-task-text';
+          text.textContent = task.text;
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.className = 'w-task-x';
+          del.textContent = '×';
+          del.title = t('common.delete');
+          del.addEventListener('click', async () => {
+            widgetData.tasks = widgetData.tasks.filter((x) => x.id !== task.id);
+            await saveTasks();
+            renderTasks();
+          });
+          row.append(check, text, del);
+          box.appendChild(row);
+        }
+      }
+
+      function initTasks() {
+        const add = async () => {
+          const input = $('w-task-input');
+          const text = input.value.trim().slice(0, 200);
+          if (!text) return;
+          widgetData.tasks.unshift({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            text,
+            done: false,
+          });
+          input.value = '';
+          await saveTasks();
+          renderTasks();
+        };
+        $('w-task-add').addEventListener('click', add);
+        $('w-task-input').addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') add();
+        });
+      }
+
+      async function initWidgets() {
+        translateWidgets();
+        applyWidgetVisibility();
+        if (isIncognito) return;
+
+        $('w-city-btn').addEventListener('click', editCity);
+        $('w-city-input').addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') commitCity();
+          if (event.key === 'Escape') {
+            $('w-city-input').classList.add('hidden');
+            $('w-city-btn').classList.remove('hidden');
+          }
+        });
+        $('w-city-input').addEventListener('blur', commitCity);
+
+        if (bridge && bridge.widgetsGet) {
+          try {
+            const res = await bridge.widgetsGet();
+            if (res && res.ok) {
+              widgetData = Object.assign(
+                { notes: '', city: '', cityCoords: null, tasks: [] },
+                res.data
+              );
+              renderTopSites(res.topSites || []);
+            }
+          } catch {
+            /* виджеты недоступны — пустые карточки */
+          }
+        }
+
+        initNotes();
+        initTasks();
+        renderTasks();
+        loadWeather(false);
+        setInterval(() => loadWeather(false), 30 * 60 * 1000); // раз в 30 минут
+
+        // Другая вкладка стартовой страницы изменила виджеты — синхронизируемся.
+        if (bridge && bridge.onWidgets) {
+          bridge.onWidgets((payload) => {
+            if (!payload) return;
+            const wasCity = widgetData.city;
+            const notesFocused = document.activeElement === $('w-notes');
+            widgetData = Object.assign(
+              { notes: '', city: '', cityCoords: null, tasks: [] },
+              payload
+            );
+            renderTasks();
+            if (!notesFocused && $('w-notes').value !== widgetData.notes) {
+              $('w-notes').value = widgetData.notes;
+            }
+            $('w-city-btn').textContent = widgetData.city || t('widgets.pickCity');
+            if (widgetData.city !== wasCity) loadWeather(false);
+          });
+        }
+      }
+
+      // ---- мгновенное применение настроек (язык/фон/часы/ссылки/виджеты) ----
       if (bridge && bridge.onSettings) {
         bridge.onSettings((payload) => {
+          if (payload && payload.settings) settings = payload.settings;
           if (payload && payload.locale) {
             const loc = payload.locale;
             const tt = (key) => {
@@ -617,10 +1300,14 @@
             $('search-input').placeholder = tt('newtab.searchPlaceholder');
             $('hint').textContent = isIncognito ? tt('newtab.incognitoHint') : tt('newtab.slogan');
           }
+          applyWidgetVisibility();
+          translateWidgets();
+          if (!isIncognito && widgetEnabled('weather')) loadWeather(false);
         });
       }
 
       loadLinks();
+      initWidgets();
     })();
   </script>
 </body>

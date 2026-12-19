@@ -23,16 +23,19 @@
  */
 
 const path = require('path');
-const { WebContentsView, Menu } = require('electron');
+const { WebContentsView, Menu, clipboard, dialog } = require('electron');
 const { injectInto } = require('./user-scripts');
 const { MAIN_PARTITION } = require('./session-policy');
 const wm = require('./window-manager');
 const settings = require('./settings');
 const passwords = require('./passwords');
 const history = require('./history');
+const bookmarks = require('./bookmarks');
 const ce = require('./chrome-extensions');
 const i18n = require('./i18n');
 const popupLayer = require('./popup-layer');
+const downloads = require('./downloads');
+const notifications = require('./notifications');
 
 const NEW_TAB_URL = 'zirconium://newtab/';
 const INCOGNITO_NEW_TAB_URL = 'zirconium://newtab/?incognito=1';
@@ -57,10 +60,26 @@ function canGoForward(wc) {
   return wc.navigationHistory ? wc.navigationHistory.canGoForward() : wc.canGoForward();
 }
 
-/** Домашняя страница окна: у Инкогнито — фирменная с пометкой. */
+/**
+ * Домашняя страница окна: у Инкогнито — фирменная с пометкой. */
 function homePageFor(windowId) {
   const record = wm.getRecord(windowId);
   return record && record.isIncognito ? INCOGNITO_NEW_TAB_URL : settings.getHomePage();
+}
+
+/**
+ * Цвет фона страницы до первой отрисовки — под текущую тему и стиль.
+ * Без него новый WebContentsView стартует белым, и при открытии
+ * настроек/расширений в тёмной теме видно белое мерцание.
+ */
+function pageColor() {
+  try {
+    const light = settings.effectiveTheme() === 'light';
+    if (settings.get().uiStyle === 'classic') return light ? '#ffffff' : '#202124';
+    return light ? '#f8f9fa' : '#111214';
+  } catch {
+    return '#111214';
+  }
 }
 
 /** Создание WebContentsView вкладки (обычное создание и пробуждение). */
@@ -71,11 +90,18 @@ function makeView(tab) {
     contextIsolation: true,
     plugins: true, // встроенный просмотр PDF
     spellcheck: false, // подчёркивания системной проверки только мешают
+    backgroundColor: pageColor(), // без белой вспышки до отрисовки страницы
   };
   if (record && record.partition) webPreferences.partition = record.partition; // Инкогнито
   else webPreferences.partition = MAIN_PARTITION; // постоянная сессия
 
-  return new WebContentsView({ webPreferences });
+  const view = new WebContentsView({ webPreferences });
+  try {
+    view.webContents.setBackgroundColor(pageColor()); // дублируем: надёжнее опции
+  } catch {
+    /* цвет не критичен */
+  }
+  return view;
 }
 
 function createTab(url, { windowId, activate = true } = {}) {
@@ -142,6 +168,9 @@ function closeTab(id) {
       /* webContents мог уже завершиться */
     }
   }
+
+  // Если в закрытой вкладке играло полноэкранное видео — шапку вернуть.
+  if (record) wm.setHtmlFullscreen(tab.windowId, false);
 
   // Окно всегда держит хотя бы одну вкладку.
   const left = [...tabs.values()].some((t) => t.windowId === tab.windowId);
@@ -254,6 +283,10 @@ function activateTab(id) {
   const tab = tabs.get(id);
   if (!tab) return;
   if (tab.sleeping) wakeTab(id);
+
+  // Переключение вкладки выводит страницу из полноэкранного видео
+  // (как в больших браузерах — иначе шапка остаётся скрытой).
+  if (wm.getRecord(tab.windowId)) wm.setHtmlFullscreen(tab.windowId, false);
 
   const prev = tabs.get(activeIds.get(tab.windowId));
   if (prev && prev.view && prev !== tab) prev.view.setVisible(false);
@@ -404,6 +437,16 @@ function attachHandlers(tab) {
     passwords.sendAutofill(wc);
   });
 
+  // Полноэкранное видео на странице (Element.requestFullscreen):
+  // шапка браузера уходит, страница занимает всё окно (как в больших
+  // браузерах); выход — Esc, его обрабатывает сам Chromium.
+  wc.on('enter-html-full-screen', () => {
+    wm.setHtmlFullscreen(tab.windowId, true);
+    popupLayer.close(tab.windowId); // поповеры не висят над видео
+    notifications.notifyHtmlFullscreen(tab.windowId); // фирменный тост с подсказкой
+  });
+  wc.on('leave-html-full-screen', () => wm.setHtmlFullscreen(tab.windowId, false));
+
   // Свобода: самоподписанные сертификаты не блокируем.
   wc.on('certificate-error', (event, _url, _error, _certificate, callback) => {
     event.preventDefault();
@@ -442,6 +485,9 @@ function attachHandlers(tab) {
     } else if (mod && input.shift && (key === 'r' || key === 'f5')) {
       event.preventDefault();
       wc.reloadIgnoringCache(); // Ctrl+Shift+R — жёсткое обновление
+    } else if (mod && key === 'd') {
+      event.preventDefault();
+      toggleBookmarkOfTab(tab); // Ctrl+D — в закладки (как в больших браузерах)
     } else if (mod && key === 't') {
       event.preventDefault();
       createTab(undefined, { windowId: tab.windowId }); // Ctrl+T
@@ -490,22 +536,190 @@ function attachHandlers(tab) {
     }
   });
 
-  // Контекстное меню страницы (роли вырезки/копирования локализованы Chromium).
-  wc.on('context-menu', (_e, params) => {
-    const L = lang();
-    Menu.buildFromTemplate([
-      { label: i18n.t(L, 'header.back'), enabled: canGoBack(wc), click: () => wc.goBack() },
-      { label: i18n.t(L, 'header.forward'), enabled: canGoForward(wc), click: () => wc.goForward() },
-      { label: i18n.t(L, 'header.reload'), click: () => wc.reload() },
-      { type: 'separator' },
-      { label: i18n.t(L, 'common.copy'), role: 'copy', visible: !params.isEditable && params.editFlags.canCopy },
-      { role: 'cut', visible: params.isEditable && params.editFlags.canCut },
-      { role: 'paste', visible: params.isEditable && params.editFlags.canPaste },
-      { role: 'selectAll', visible: params.isEditable || !!params.selectionText },
-      { type: 'separator' },
-      { label: i18n.t(L, 'developer.devtools'), click: () => wc.toggleDevTools() },
-    ]).popup();
+  // Контекстное меню страницы — привычный набор большого браузера:
+  // ссылки, изображения, видео/аудио, правка, поиск выделенного,
+  // навигация, «Сохранить страницу», печать, исходный код, DevTools.
+  wc.on('context-menu', (_e, params) => showContextMenu(tab, params));
+}
+
+// ---------- контекстное меню страницы ----------
+
+/** Имя файла для «Сохранить страницу как…». */
+function pageSaveName(tab) {
+  try {
+    const u = new URL(tab.url);
+    let base = decodeURIComponent(u.pathname.split('/').pop() || u.hostname || 'page');
+    base = base.replace(/\.[a-z0-9]+$/i, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 60);
+    return `${base || 'page'}.html`;
+  } catch {
+    return 'page.html';
+  }
+}
+
+/** Ctrl+D: добавить/убрать текущую страницу из закладок. */
+function toggleBookmarkOfTab(tab) {
+  if (!tab || !tab.url || !/^https?:\/\//i.test(tab.url)) return;
+  if (bookmarks.has(tab.url)) bookmarks.removeByUrl(tab.url);
+  else bookmarks.add({ url: tab.url, title: tab.title, favicon: tab.favicon });
+}
+
+/**
+ * Контекстное меню страницы — как в Chrome/Edge/Firefox:
+ * группы под ссылку/изображение/медиа, правка, поиск выделенного,
+ * навигация, сохранение и печать страницы, исходный код, DevTools.
+ */
+function showContextMenu(tab, params) {
+  const wc = tab.view && tab.view.webContents;
+  if (!wc || wc.isDestroyed()) return;
+  const record = wm.getRecord(tab.windowId);
+  if (!record || !record.win) return;
+
+  const L = lang();
+  const label = (key, p) => i18n.t(L, key, p);
+  const items = [];
+  const sep = () => {
+    if (items.length && items[items.length - 1].type !== 'separator') items.push({ type: 'separator' });
+  };
+
+  // ---- Ссылка под курсором ----
+  if (params.linkURL && /^(https?|ftp|file|mailto):/i.test(params.linkURL)) {
+    items.push({
+      label: label('context.openLinkNewTab'),
+      click: () => createTab(params.linkURL, { windowId: tab.windowId }),
+    });
+    if (/^https?:/i.test(params.linkURL)) {
+      items.push({
+        label: label('context.openLinkIncognito'),
+        click: () => openIncognitoWindow(params.linkURL),
+      });
+    }
+    items.push({
+      label: label('context.copyLinkAddress'),
+      click: () => clipboard.writeText(params.linkURL),
+    });
+    items.push({
+      label: label('context.saveLinkAs'),
+      click: () => {
+        downloads.requestSaveAsFor(wc.id); // следующий download = диалог «Сохранить как»
+        wc.downloadURL(params.linkURL);
+      },
+    });
+    sep();
+  }
+
+  // ---- Изображение под курсором ----
+  if (params.mediaType === 'image' && params.srcURL) {
+    items.push({
+      label: label('context.openImageNewTab'),
+      click: () => createTab(params.srcURL, { windowId: tab.windowId }),
+    });
+    items.push({
+      label: label('context.saveImageAs'),
+      click: () => {
+        downloads.requestSaveAsFor(wc.id);
+        wc.downloadURL(params.srcURL);
+      },
+    });
+    items.push({
+      label: label('context.copyImage'),
+      click: () => wc.copyImageAt(params.x, params.y), // картинка под координатами клика
+    });
+    items.push({
+      label: label('context.copyImageAddress'),
+      click: () => clipboard.writeText(params.srcURL),
+    });
+    sep();
+  }
+
+  // ---- Видео / аудио под курсором ----
+  if ((params.mediaType === 'video' || params.mediaType === 'audio') && params.srcURL) {
+    const isVideo = params.mediaType === 'video';
+    items.push({
+      label: label(isVideo ? 'context.saveVideoAs' : 'context.saveAudioAs'),
+      click: () => {
+        downloads.requestSaveAsFor(wc.id);
+        wc.downloadURL(params.srcURL);
+      },
+    });
+    items.push({
+      label: label(isVideo ? 'context.copyVideoAddress' : 'context.copyAudioAddress'),
+      click: () => clipboard.writeText(params.srcURL),
+    });
+    sep();
+  }
+
+  // ---- Правка (поля ввода) ----
+  if (params.isEditable) {
+    if (params.editFlags.canUndo) items.push({ label: label('context.undo'), role: 'undo' });
+    if (params.editFlags.canRedo) items.push({ label: label('context.redo'), role: 'redo' });
+    sep();
+    if (params.editFlags.canCut) items.push({ label: label('context.cut'), role: 'cut' });
+    if (params.editFlags.canCopy) items.push({ label: label('common.copy'), role: 'copy' });
+    if (params.editFlags.canPaste) items.push({ label: label('context.paste'), role: 'paste' });
+    if (params.editFlags.canSelectAll) items.push({ label: label('context.selectAll'), role: 'selectAll' });
+    sep();
+  } else if (params.selectionText && params.editFlags.canCopy) {
+    // ---- Выделенный текст: копировать + поиск ----
+    items.push({ label: label('common.copy'), role: 'copy' });
+    const query = params.selectionText.trim().slice(0, 50);
+    if (query) {
+      const engine = settings.getSearchInfo();
+      items.push({
+        label: label('context.searchFor', {
+          engine: engine.name,
+          query: query.length >= 50 ? query + '…' : query,
+        }),
+        click: () => {
+          const url = engine.template.includes('%s')
+            ? engine.template.replace('%s', encodeURIComponent(params.selectionText.trim()))
+            : engine.template;
+          createTab(url, { windowId: tab.windowId });
+        },
+      });
+    }
+    sep();
+  }
+
+  // ---- Навигация ----
+  items.push({ label: label('header.back'), enabled: canGoBack(wc), click: () => wc.goBack() });
+  items.push({ label: label('header.forward'), enabled: canGoForward(wc), click: () => wc.goForward() });
+  items.push({ label: label('header.reload'), click: () => wc.reload() });
+  sep();
+
+  // ---- Страница целиком ----
+  items.push({
+    label: label('context.savePageAs'),
+    click: () => {
+      const dialogWin = record.win.isDestroyed() ? null : record.win;
+      dialog
+        .showSaveDialog(dialogWin, {
+          defaultPath: pageSaveName(tab),
+          filters: [{ name: 'HTML', extensions: ['html', 'htm'] }],
+        })
+        .then((chosen) => {
+          if (chosen.canceled || !chosen.filePath) return;
+          wc.savePage(chosen.filePath, 'HTMLComplete').catch((err) =>
+            console.warn(`[zirconium] savePage: ${err.message}`)
+          );
+        })
+        .catch(() => {});
+    },
   });
+  items.push({ label: label('context.print'), click: () => wc.print() });
+  let pageUrl = tab.url;
+  if (!pageUrl && typeof wc.getURL === 'function') pageUrl = wc.getURL();
+  if (pageUrl && /^https?:\/\//i.test(pageUrl)) {
+    items.push({
+      label: label('context.viewSource'),
+      click: () => createTab(`view-source:${pageUrl}`, { windowId: tab.windowId }),
+    });
+  }
+  sep();
+
+  // ---- Разработка ----
+  items.push({ label: label('context.inspect'), click: () => wc.toggleDevTools() });
+
+  Menu.buildFromTemplate(items).popup({ window: record.win });
 }
 
 /** Контекстное меню вкладки (вызывается из ipc по id вкладки). */
@@ -586,27 +800,40 @@ function init() {
     activeIds.delete(winId);
   });
   // Настройки (язык/тема/панель/сон и т.д.) уходят и на служебные страницы.
-  settings.on('changed', (data) => sendToPages('zr:settings', data, { scheme: 'zirconium' }));
+  settings.on('changed', (data) => sendToPages('zr:settings', data, { scheme: 'zirconium:' }));
+  // Смена темы/стиля: перекрашиваем фон открытых вкладок, чтобы при
+  // следующей навигации не было вспышки старого цвета.
+  settings.on('changed', () => {
+    const color = pageColor();
+    for (const tab of tabs.values()) {
+      if (!tab.view || tab.sleeping) continue;
+      try {
+        tab.view.webContents.setBackgroundColor(color);
+      } catch {
+        /* вкладка закрывается */
+      }
+    }
+  });
 
   startSleepTicker();
   startMediaTicker();
 }
 
-/** Рассылка всем вкладкам (или только служебным zirconium://). */
+/** Рассылка всем вкладкам (scheme — префикс URL: 'zirconium:' или 'zirconium://newtab'). */
 function sendToPages(channel, payload, { scheme = null } = {}) {
   for (const tab of tabs.values()) {
     if (!tab.view) continue; // спящие вкладки обновятся при пробуждении
     const wc = tab.view.webContents;
     if (!wc || wc.isDestroyed()) continue;
-    if (scheme && !(tab.url || '').startsWith(scheme + ':')) continue;
+    if (scheme && !(tab.url || '').startsWith(scheme)) continue;
     wc.send(channel, payload);
   }
 }
 
-/** Открыть окно Инкогнито с первой вкладкой (домашняя страница Инкогнито). */
-function openIncognitoWindow() {
+/** Открыть окно Инкогнито (опционально — сразу с адресом, из контекстного меню). */
+function openIncognitoWindow(url) {
   const record = wm.createIncognitoWindow();
-  if (record) createTab(undefined, { windowId: record.id, activate: true });
+  if (record) createTab(url || undefined, { windowId: record.id, activate: true });
   return record;
 }
 

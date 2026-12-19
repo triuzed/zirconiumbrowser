@@ -1,8 +1,8 @@
 {
   "name": "zirconium-browser",
   "productName": "Zirconium",
-  "version": "1.0.0",
-  "description": "Zirconium — кастомный десктопный браузер на Electron: два стиля оформления (Material Design 3 Expressive / Стандартный), темы Тёмная/Светлая/Как в системе, палитры Material You, BaseWindow + WebContentsView, расширения Chrome через electron-chrome-extensions, AdBlock, VPN-поповер с поддержкой HTTPS-прокси, редактируемые быстрые ссылки, Tab Sleeping, i18n (10 языков). Издатель: triuzed.",
+  "version": "1.0.1",
+  "description": "Zirconium — кастомный десктопный браузер на Electron: два стиля оформления (Material Design 3 Expressive / Стандартный), темы Тёмная/Светлая/Как в системе, палитры Material You, BaseWindow + WebContentsView, расширения Chrome через electron-chrome-extensions, AdBlock, виджеты стартовой страницы (погода, заметки, задачи, топ сайтов), история посещений, редактируемые быстрые ссылки, Tab Sleeping, i18n (10 языков). Издатель: triuzed.",
   "main": "main.js",
   "author": {
     "name": "triuzed",
