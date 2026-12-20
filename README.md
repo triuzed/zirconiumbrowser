@@ -38,6 +38,27 @@ npm start
 npm run dist   # electron-builder: NSIS (иконка build/icon.ico) + GitHub Releases
 ```
 
+## Иконки Windows (важно!)
+
+`build/*.ico` собраны в **каноническом для Windows** формате: кадры
+16/24/32/48/64/128 — несжатый 32-битный DIB, кадр 256x256 — PNG.
+Не перегенерируйте их через `Pillow` с дефолтами (`im.save('x.ico')`):
+Pillow сжимает **каждый** кадр в PNG, а оболочка Windows (поиск Пуска,
+панель предпросмотра, Explorer) надёжно читает PNG только для 256x256 —
+для меньших размеров ей нужны несжатые BMP. PNG-only .ico даёт пустую
+белую иконку у установленного приложения (искать «Приложения» в Пуске).
+Если нужно пересобрать иконки — используйте:
+
+```bash
+python3 scripts/make-icons.py   # из build/icon.png и build/incognito.png
+```
+
+Если Windows продолжает показывать старую (пустую) иконку после
+переустановки — это кэш оболочки; сбросьте его: `taskkill /f /im
+explorer.exe && del /a %LOCALAPPDATA%\IconCache.db && rd /s /q
+%LOCALAPPDATA%\Microsoft\Windows\Explorer\iconcache_* && start explorer.exe`.
+
+
 ## Структура
 
 ```
@@ -46,6 +67,7 @@ zirconium/
 ├── preload.js                  # мост UI: window.zirconium (шапка, меню ⋮, поповеры)
 ├── package.json                # издатель triuzed, v1.0.1
 ├── build/                      # icon.ico, incognito.ico — иконки окон и сборки
+├── scripts/make-icons.py       # перегенерация .ico (BMP ≤128 + PNG 256, см. раздел «Иконки Windows»)
 ├── locales/                    # 10 языков (ru, en, zh, es, de, fr, pt, ja, ko, uk)
 ├── src/
 │   ├── main/

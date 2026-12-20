@@ -6,6 +6,7 @@
  */
 
 const path = require('path');
+const { pathToFileURL } = require('url');
 const { app, session, nativeTheme } = require('electron');
 const { MAIN_PARTITION } = require('./src/main/session-policy');
 
@@ -92,7 +93,49 @@ const gotLock = app.requestSingleInstanceLock();
 if (!gotLock) {
   app.quit();
 } else {
-  app.on('second-instance', () => wm.focusMainWindow());
+  // ---- Открытие локальных .html/.htm (ассоциации файлов Windows) ----
+  // Установщик регистрирует .html/.htm за Zirconium (fileAssociations в
+  // package.json, иконка build/file-html.ico): двойной клик в Проводнике
+  // запускает браузер с путём файла, повторный клик при уже запущенном
+  // браузере приходит вторым инстансом — открываем файл вкладкой.
+  const HTML_FILE_RE = /\.(html?|xhtml)$/i;
+  const htmlFilesFromArgv = (argv, cwd) =>
+    (argv || [])
+      .filter((a) => typeof a === 'string' && !a.startsWith('-') && HTML_FILE_RE.test(a.trim()))
+      .map((a) => {
+        const f = a.trim();
+        try {
+          return path.isAbsolute(f) ? f : path.resolve(cwd || process.cwd(), f);
+        } catch {
+          return f;
+        }
+      });
+  const openHtmlFiles = (files) => {
+    if (!files || !files.length) return;
+    const record = wm.getFocusedWindow();
+    if (!record || !record.win) return;
+    for (const f of files) {
+      try {
+        tm.createTab(pathToFileURL(f).href, { windowId: record.id, activate: true });
+      } catch (err) {
+        console.warn('[zirconium] не удалось открыть файл:', err.message);
+      }
+    }
+  };
+
+  // macOS: файлы могут приходить ДО готовности приложения — складываем и
+  // открываем при старте.
+  let pendingOpenFiles = [];
+  app.on('open-file', (event, filePath) => {
+    event.preventDefault();
+    if (app.isReady()) openHtmlFiles([filePath]);
+    else pendingOpenFiles.push(filePath);
+  });
+
+  app.on('second-instance', (_event, argv, workingDirectory) => {
+    wm.focusMainWindow();
+    openHtmlFiles(htmlFilesFromArgv(argv, workingDirectory));
+  });
 
   app.whenReady().then(async () => {
     // Постоянная сессия обычных окон + служебные схемы на ней.
@@ -141,7 +184,17 @@ if (!gotLock) {
     });
 
     const main = wm.createMainWindow();  // BaseWindow + WebContentsView интерфейса
-    tm.createTab(settings.getHomePage(), { windowId: main.id, activate: true });
+    // Запуск с файлом(.ами) .html/.htm: первая вкладка — файл, остальные —
+    // дополнительными вкладками; без файлов — как раньше, домашняя страница.
+    const startupFiles = [...pendingOpenFiles, ...htmlFilesFromArgv(process.argv)];
+    pendingOpenFiles = [];
+    const firstUrl = startupFiles.length
+      ? pathToFileURL(startupFiles[0]).href
+      : settings.getHomePage();
+    tm.createTab(firstUrl, { windowId: main.id, activate: true });
+    for (const f of startupFiles.slice(1)) {
+      tm.createTab(pathToFileURL(f).href, { windowId: main.id, activate: true });
+    }
 
     console.log(
       `[zirconium] запущен: Electron ${process.versions.electron}, Chromium ${process.versions.chrome}`

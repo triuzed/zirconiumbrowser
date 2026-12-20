@@ -26,33 +26,168 @@ let scripts = []; // пользовательские
 let identity = true; // встроенный патч включён всегда
 
 // Встроенный патч идентичности: Windows-Chrome вместо Linux-Electron.
+// Закрывает признаки Electron, по которым Google блокирует вход в аккаунт
+// («Этот браузер или приложение может быть небезопасным»):
+//   1) navigator.platform / userAgentData.platform -> Win32 / Windows;
+//   2) userAgentData.brands без «Google Chrome» -> Chrome-набор;
+//   3) window.chrome отсутствует в Electron -> добавляем app/runtime/csi/loadTimes;
+//   4) navigator.plugins/mimeTypes пустые (в Chrome всегда есть PDF-набор) —
+//      главный анти-fingerprint сигнал для Google;
+//   5) permissions.query('notifications') не сходится с Notification.permission.
 const IDENTITY_PATCH = `(() => {
   try {
     Object.defineProperty(navigator, 'platform', { get: () => 'Win32' });
+
+    // ---- userAgentData: бренды и high-entropy как у настоящего Chrome ----
     const uad = navigator.userAgentData;
     if (uad) {
-      const fullVersion = (navigator.userAgent.match(/Chrome\\/([\\d.]+)/) || [])[1] || '';
+      const chromeFull = (navigator.userAgent.match(/Chrome\\/([\\d.]+)/) || [])[1] || '131.0.0.0';
+      const major = chromeFull.split('.')[0];
+      const brands = [
+        { brand: 'Google Chrome', version: major },
+        { brand: 'Chromium', version: major },
+        { brand: 'Not;A=Brand', version: '24' },
+      ];
+      const fullVersionList = [
+        { brand: 'Google Chrome', version: chromeFull },
+        { brand: 'Chromium', version: chromeFull },
+        { brand: 'Not;A=Brand', version: '24.0.0.0' },
+      ];
       const patched = {
-        brands: uad.brands,
+        brands,
         mobile: false,
         platform: 'Windows',
         getHighEntropyValues: (hints) => {
           const full = {
-            platform: 'Windows',
-            platformVersion: '15.0.0',
             architecture: 'x86',
             bitness: '64',
             model: '',
-            uaFullVersion: fullVersion,
-            fullVersionList: uad.brands,
+            platform: 'Windows',
+            platformVersion: '15.0.0',
+            uaFullVersion: chromeFull,
+            fullVersionList,
           };
           const out = {};
           for (const hint of [].concat(hints || [])) if (hint in full) out[hint] = full[hint];
           return Promise.resolve(out);
         },
+        toJSON: () => ({ brands, mobile: false, platform: 'Windows' }),
       };
       Object.defineProperty(navigator, 'userAgentData', { get: () => patched });
     }
+
+    // ---- window.chrome: в Chrome есть, в Electron нет ----
+    if (!window.chrome) window.chrome = {};
+    if (!window.chrome.app) {
+      window.chrome.app = {
+        isInstalled: false,
+        InstallState: { DISABLED: 'disabled', INSTALLED: 'installed', NOT_INSTALLED: 'not_installed' },
+        RunningState: { CANNOT_RUN: 'cannot_run', READY_TO_RUN: 'ready_to_run', RUNNING: 'running' },
+        getDetails: () => null,
+        installState: () => 'not_installed',
+      };
+    }
+    if (!window.chrome.runtime) {
+      window.chrome.runtime = {
+        connect: () => {},
+        sendMessage: () => {},
+      };
+    }
+    if (!window.chrome.csi) {
+      window.chrome.csi = () => ({
+        startE: Date.now(),
+        onloadT: Date.now(),
+        pageT: Math.round(performance.now()),
+        tran: 15,
+      });
+    }
+    if (!window.chrome.loadTimes) {
+      window.chrome.loadTimes = () => {
+        const now = performance.now() / 1000;
+        return {
+          requestTime: now, startLoadTime: now, commitLoadTime: now,
+          finishDocumentLoadTime: now, finishLoadTime: now,
+          firstPaintTime: now, firstPaintAfterLoadTime: 0,
+          navigationType: 'Other', wasFetchedViaSpdy: false,
+          wasNpnNegotiated: true, npnNegotiatedProtocol: 'h2',
+          wasAlternateProtocolAvailable: false, connectionInfo: 'h2',
+        };
+      };
+    }
+
+    // ---- navigator.plugins / mimeTypes: PDF-набор настоящего Chrome ----
+    try {
+      if (navigator.plugins.length === 0) {
+        const mimeDefs = [
+          ['application/pdf', 'pdf', 'Portable Document Format'],
+          ['text/pdf', 'pdf', 'Portable Document Format'],
+        ];
+        const pluginNames = [
+          'PDF Viewer', 'Chrome PDF Viewer', 'Chromium PDF Viewer',
+          'Microsoft Edge PDF Viewer', 'WebKit built-in PDF',
+        ];
+        const makeMime = (type, suffixes, description, plugin) => {
+          const mime = Object.create(MimeType.prototype);
+          Object.defineProperties(mime, {
+            type: { get: () => type },
+            suffixes: { get: () => suffixes },
+            description: { get: () => description },
+            enabledPlugin: { get: () => plugin },
+          });
+          return mime;
+        };
+        const pluginDefs = pluginNames.map((name) => {
+          const plugin = Object.create(Plugin.prototype);
+          Object.defineProperties(plugin, {
+            name: { get: () => name },
+            filename: { get: () => 'internal-pdf-viewer' },
+            description: { get: () => 'Portable Document Format' },
+            length: { get: () => mimeDefs.length },
+          });
+          mimeDefs.forEach((d, i) => { plugin[i] = makeMime(d[0], d[1], d[2], plugin); });
+          plugin.item = (i) => (i >= 0 && i < mimeDefs.length ? plugin[i] : null);
+          plugin.namedItem = (t) => {
+            const idx = mimeDefs.findIndex((d) => d[0] === t);
+            return idx >= 0 ? plugin[idx] : null;
+          };
+          return plugin;
+        });
+        const plugins = Object.create(PluginArray.prototype);
+        Object.defineProperties(plugins, {
+          length: { get: () => pluginDefs.length },
+        });
+        pluginDefs.forEach((p, i) => { plugins[i] = p; });
+        plugins.item = (i) => (i >= 0 && i < pluginDefs.length ? pluginDefs[i] : null);
+        plugins.namedItem = (n) => pluginDefs.find((p) => p.name === n) || null;
+        plugins.refresh = () => false;
+        Object.defineProperty(navigator, 'plugins', { get: () => plugins });
+
+        const mimes = pluginDefs[0] ? mimeDefs.map((d) => makeMime(d[0], d[1], d[2], pluginDefs[0])) : [];
+        const mimeTypeArray = Object.create(MimeTypeArray.prototype);
+        Object.defineProperties(mimeTypeArray, {
+          length: { get: () => mimes.length },
+        });
+        mimes.forEach((m, i) => { mimeTypeArray[i] = m; });
+        mimeTypeArray.item = (i) => (i >= 0 && i < mimes.length ? mimes[i] : null);
+        mimeTypeArray.namedItem = (t) => mimes.find((m) => m.type === t) || null;
+        Object.defineProperty(navigator, 'mimeTypes', { get: () => mimeTypeArray });
+      }
+    } catch (e2) { /* не критично */ }
+
+    // ---- permissions.query: согласуем notifications с Notification.permission ----
+    try {
+      const origQuery = navigator.permissions && navigator.permissions.query;
+      if (origQuery) {
+        navigator.permissions.query = (desc) => {
+          if (desc && desc.name === 'notifications') {
+            let state = 'prompt';
+            try { state = Notification.permission; } catch (e3) {}
+            return Promise.resolve({ state, onchange: null });
+          }
+          return origQuery.call(navigator.permissions, desc);
+        };
+      }
+    } catch (e4) { /* не критично */ }
   } catch (e) { /* не ломаем страницу, если сайт слишком строгий */ }
 })();`;
 

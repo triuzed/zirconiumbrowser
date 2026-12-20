@@ -55,7 +55,21 @@
           ]
         }
       ],
-      "icon": "build/icon.ico"
+      "icon": "build/icon.ico",
+      "fileAssociations": [
+        {
+          "ext": "html",
+          "name": "Zirconium HTML Document",
+          "description": "HTML-документ — открывается в Zirconium",
+          "icon": "build/file-html.ico"
+        },
+        {
+          "ext": "htm",
+          "name": "Zirconium HTML Document",
+          "description": "HTML-документ — открывается в Zirconium",
+          "icon": "build/file-html.ico"
+        }
+      ]
     },
     "nsis": {
       "oneClick": false,

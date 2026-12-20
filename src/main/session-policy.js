@@ -36,10 +36,41 @@ function buildChromeUserAgent(targetSession) {
   return CHROME_UA_TEMPLATE.replace('{version}', chromeVersion || '131.0.0.0');
 }
 
+/**
+ * UA-CH (клиентские хинты): setUserAgent меняет заголовок User-Agent, но НЕ
+ * трогает Sec-CH-UA* — а Google при входе в аккаунт сверяет хинты с UA и
+ * режет вход «браузер может быть небезопасным», если видит Chromium-набор
+ * без «Google Chrome». Отдаём Chrome-набор, консистентный с подменённым UA.
+ */
+function patchClientHints(targetSession, userAgent) {
+  const major = (userAgent.match(/Chrome\/(\d+)/) || [])[1] || '131';
+  const full = (userAgent.match(/Chrome\/([\d.]+)/) || [])[1] || `${major}.0.0.0`;
+  const brands = `"Google Chrome";v="${major}", "Chromium";v="${major}", "Not;A=Brand";v="24"`;
+  const fullList = `"Google Chrome";v="${full}", "Chromium";v="${full}", "Not;A=Brand";v="24.0.0.0"`;
+
+  targetSession.webRequest.onBeforeSendHeaders(
+    { urls: ['http://*/*', 'https://*/*'] },
+    (details, callback) => {
+      const h = details.requestHeaders;
+      h['User-Agent'] = userAgent;
+      h['Sec-CH-UA'] = brands;
+      h['Sec-CH-UA-Mobile'] = '?0';
+      h['Sec-CH-UA-Platform'] = '"Windows"';
+      // сервер запрашивал полную версию (Accept-CH) — держим консистентно
+      const hasFull = Object.keys(h).some((k) => k.toLowerCase() === 'sec-ch-ua-full-version-list');
+      if (hasFull) h['Sec-CH-UA-Full-Version-List'] = fullList;
+      callback({ requestHeaders: h });
+    }
+  );
+}
+
 function configureSession(targetSession) {
   const userAgent = buildChromeUserAgent(targetSession);
-  targetSession.setUserAgent(userAgent, 'ru-RU,ru;q=0.9,en-US;q=0.8,en;q=0.7');
+  // без q-параметров: Electron сам расставляет q (с готовыми q дублирует их:
+  // «;q=0.9;q=0.9» — подделка, которую может заметить строгая проверка)
+  targetSession.setUserAgent(userAgent, 'ru-RU,ru,en-US,en');
   app.userAgentFallback = userAgent;
+  patchClientHints(targetSession, userAgent);
   console.log(`[zirconium] User-Agent: ${userAgent}`);
 
   // Микрофон, камера, геолокация, уведомления и прочее — всегда разрешаем.
